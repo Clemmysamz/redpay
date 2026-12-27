@@ -194,7 +194,7 @@ export default function TapEarnPage() {
               </div>
               <p className="mt-3 text-3xl font-black text-white">{loading ? "—" : formatMoney(status?.rewardAmount ?? 0)}</p>
               <p className="mt-1 text-xs text-slate-400">
-                {status ? `${status.remainingToday} of ${status.dailyLimit} claims remaining today · resets at midnight UTC` : "Reward set by RedPay"}
+                {status ? `${status.remainingToday} of ${status.dailyLimit} claims remaining today · resets at midnight UTC` : "Reward set by NnexoraPay"}
               </p>
             </div>
           </div>

@@ -154,11 +154,11 @@ export default function AdminShell({
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[#1E4A7A]/50 bg-[#04142E]/95 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link href="/admin" className="mb-9 flex items-center gap-3 px-2">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A] shadow-lg shadow-[#14E5A5]/10">
-            R
+            N
           </span>
           <span>
             <span className="block text-lg font-black tracking-tight text-white">
-              REDPAY
+              NNEXORAPAY
             </span>
             <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.24em] text-slate-500">
               Admin workspace
@@ -179,7 +179,7 @@ export default function AdminShell({
             </p>
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-400">
-            Admin actions are verified against your RedPay role.
+            Admin actions are verified against your NnexoraPay role.
           </p>
           <Link
             href="/dashboard"
@@ -208,9 +208,9 @@ export default function AdminShell({
               >
                 <SheetTitle className="mb-8 flex items-center gap-3 text-white">
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] font-black text-[#020B1A]">
-                    R
+                    N
                   </span>
-                  RedPay Admin
+                  NnexoraPay Admin
                 </SheetTitle>
                 {renderNavigation(true)}
                 <SheetClose asChild>
@@ -225,7 +225,7 @@ export default function AdminShell({
             </Sheet>
             <div className="min-w-0">
               <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                RedPay / Administration
+                NnexoraPay / Administration
               </p>
               <h1 className="mt-0.5 truncate text-sm font-black text-white sm:text-base">
                 {activeItem?.label ?? "Admin workspace"}

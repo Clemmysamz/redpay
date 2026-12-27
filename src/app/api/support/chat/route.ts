@@ -36,7 +36,7 @@ function keywordAnswer(message: string): string | null {
   if (
     matches(["hello", "hi", "hey", "good morning", "good afternoon"])
   ) {
-    return "Hello! Welcome to RedPay Support. I can help with earning, withdrawals, upgrades, registration, referrals, and your account. What would you like help with?";
+    return "Hello! Welcome to NnexoraPay Support. I can help with earning, withdrawals, upgrades, registration, referrals, and your account. What would you like help with?";
   }
 
   if (
@@ -46,14 +46,14 @@ function keywordAnswer(message: string): string | null {
       "register",
       "registration",
       "create account",
-      "join redpay",
+      "join nnexorapay",
     ])
   ) {
     return "To get started, visit the Sign Up page, enter your details, and follow the instructions to create your account. Make sure your information is correct before submitting. If you already have an account, use Log In instead.";
   }
 
   if (matches(["log out", "logout", "sign out", "signout"])) {
-    return "To log out of RedPay, open your account menu or profile settings and select Log Out. Save any changes before leaving your account.";
+    return "To log out of NnexoraPay, open your account menu or profile settings and select Log Out. Save any changes before leaving your account.";
   }
 
   if (
@@ -85,7 +85,7 @@ function keywordAnswer(message: string): string | null {
       "tap earn",
     ])
   ) {
-    return "You can earn on RedPay through the activities available on your dashboard. Open Tasks or Tap and Earn, review the instructions, and complete eligible activities. Rewards are credited according to the platform's rules.";
+    return "You can earn on NnexoraPay through the activities available on your dashboard. Open Tasks or Tap and Earn, review the instructions, and complete eligible activities. Rewards are credited according to the platform's rules.";
   }
 
   if (
@@ -125,7 +125,7 @@ function keywordAnswer(message: string): string | null {
       "referral code",
     ])
   ) {
-    return "Open the Referral section on your dashboard to find your referral link or code. Share it with people you invite. Referral rewards are subject to RedPay's eligibility rules.";
+    return "Open the Referral section on your dashboard to find your referral link or code. Share it with people you invite. Referral rewards are subject to NnexoraPay's eligibility rules.";
   }
 
   if (matches(["balance", "wallet", "my money", "account balance"])) {
@@ -154,7 +154,7 @@ function keywordAnswer(message: string): string | null {
       "transfer",
     ])
   ) {
-    return "Use only the official payment instructions and accounts shown inside RedPay. Submit payment proof on the relevant page and wait for administrator verification. Never send money to an account shared by an unverified person.";
+    return "Use only the official payment instructions and accounts shown inside NnexoraPay. Submit payment proof on the relevant page and wait for administrator verification. Never send money to an account shared by an unverified person.";
   }
 
   if (
@@ -164,14 +164,14 @@ function keywordAnswer(message: string): string | null {
   }
 
   if (matches(["thank you", "thanks", "thank"])) {
-    return "You're welcome! Is there anything else you'd like to know about RedPay?";
+    return "You're welcome! Is there anything else you'd like to know about NnexoraPay?";
   }
 
   if (matches(["help", "support", "what can you do"])) {
-    return "I'm RedPay's virtual support assistant. I can help with signing up, logging in or out, earning, withdrawals, upgrades, referrals, wallet balances, and transactions. What do you need help with?";
+    return "I'm NnexoraPay's virtual support assistant. I can help with signing up, logging in or out, earning, withdrawals, upgrades, referrals, wallet balances, and transactions. What do you need help with?";
   }
 
-  return "Thanks for contacting RedPay Support! I can help with earning, withdrawals, upgrades, sign up, login, logout, referrals, wallet balances, and transactions. Please rephrase your question or tell me which topic you need help with.";
+  return "Thanks for contacting NnexoraPay Support! I can help with earning, withdrawals, upgrades, sign up, login, logout, referrals, wallet balances, and transactions. Please rephrase your question or tell me which topic you need help with.";
 }
 
 export async function POST(request: NextRequest) {

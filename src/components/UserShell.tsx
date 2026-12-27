@@ -20,6 +20,7 @@ import {
   ShieldAlert,
   TrendingUp,
   Users,
+  UsersRound,
   WalletCards,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -52,6 +53,7 @@ import { toast } from "sonner";
 const nav = [
   { href: "/dashboard", label: "Wallet", icon: LayoutGrid },
   { href: "/tasks", label: "Tasks", icon: Gift },
+  { href: "/community", label: "Community", icon: UsersRound },
   { href: "/keys", label: "Buy New", icon: KeyRound },
   { href: "/videos", label: "Videos", icon: Play },
   { href: "/investments", label: "Investments", icon: TrendingUp },
@@ -260,11 +262,11 @@ export default function UserShell({ children }: { children: ReactNode }) {
       <aside className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-[#1E4A7A]/40 bg-[#04142E]/95 px-5 py-6 lg:flex">
         <Link href="/dashboard" className="mb-8 flex items-center gap-3 px-2">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">
-            R
+            N
           </div>
           <div>
             <div className="text-xl font-black tracking-tight text-white">
-              REDPAY
+              NNEXORAPAY
             </div>
             <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
               Rewards Wallet
@@ -338,11 +340,11 @@ export default function UserShell({ children }: { children: ReactNode }) {
             >
               <SheetTitle className="mb-8 flex items-center gap-3 pr-10 text-left text-white">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">
-                  R
+                  N
                 </span>
                 <span>
                   <span className="block text-lg font-black tracking-tight">
-                    REDPAY
+                    NNEXORAPAY
                   </span>
                   <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">
                     Rewards Wallet
@@ -417,9 +419,11 @@ export default function UserShell({ children }: { children: ReactNode }) {
           </Sheet>
           <Link href="/dashboard" className="flex items-center gap-2">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] font-black text-[#020B1A]">
-              R
+              N
             </div>
-            <span className="font-black tracking-tight text-white">REDPAY</span>
+            <span className="font-black tracking-tight text-white">
+              NNEXORAPAY
+            </span>
           </Link>
           <Link
             href="/notifications"
@@ -440,7 +444,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
       >
         <DialogContent className="border-[#1E4A7A] bg-[#04142E] text-white">
           <DialogHeader>
-            <DialogTitle>Log out of RedPay?</DialogTitle>
+            <DialogTitle>Log out of NnexoraPay?</DialogTitle>
             <DialogDescription className="text-slate-400">
               You will need to sign in again to access your account.
             </DialogDescription>
@@ -592,13 +596,20 @@ export default function UserShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <nav className="fixed bottom-0 left-0 z-40 w-full border-t border-[#1E4A7A]/60 bg-[#04142E]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-xl justify-between">
+      <nav
+        aria-label="Bottom navigation"
+        className="fixed bottom-0 left-0 z-40 w-full border-t border-[#1E4A7A]/60 bg-[#04142E]/95 px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 backdrop-blur lg:hidden"
+      >
+        <div className="mx-auto flex max-w-xl gap-1">
           {nav
             .filter((item) =>
-              ["/dashboard", "/tasks", "/support", "/referrals"].includes(
-                item.href,
-              ),
+              [
+                "/dashboard",
+                // "/tasks",
+                "/community",
+                "/support",
+                "/referrals",
+              ].includes(item.href),
             )
             .map((item) => {
               const active = pathname === item.href;
@@ -607,10 +618,13 @@ export default function UserShell({ children }: { children: ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex min-w-14 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[9px] font-bold ${active ? "text-[#14E5A5]" : "text-slate-400"}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-11 min-w-0 flex-1 pt-2 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 ${active ? "text-[#14E5A5]" : "text-slate-400"}`}
                 >
                   <Icon size={18} strokeWidth={active ? 2.7 : 2} />
-                  {item.label}
+                  <span className="max-w-full truncate text-[12px] font-bold">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}

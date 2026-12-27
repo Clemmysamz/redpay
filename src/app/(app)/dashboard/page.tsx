@@ -7,12 +7,12 @@ import {
   ArrowUpRight,
   Bell,
   ChevronRight,
-  Gamepad2,
   Gift,
+  KeyRound,
   Landmark,
   Play,
   ShieldCheck,
-  Timer,
+  Sparkles,
   TrendingUp,
   UserRound,
   WalletCards,
@@ -100,7 +100,7 @@ export default function DashboardPage() {
       .finally(() => setMembershipLoading(false));
   }, []);
 
-  const name = data?.profile?.full_name || data?.email || "RedPay member";
+  const name = data?.profile?.full_name || data?.email || "NnexoraPay member";
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
@@ -135,12 +135,12 @@ export default function DashboardPage() {
         <Link href="/profile" className="flex items-center gap-3">
           <Avatar className="h-12 w-12 border border-[#2DD4BF]/30 bg-[#0B1E3F]">
             <AvatarFallback className="bg-[#0B1E3F] text-sm font-black text-[#14E5A5]">
-              {initials || "RP"}
+              {initials || "NP"}
             </AvatarFallback>
           </Avatar>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-              Your RedPay account
+              Your NnexoraPay account
             </p>
             <h1 className="text-xl font-black text-white">{name}</h1>
             <p className="text-xs text-slate-500">
@@ -195,6 +195,26 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+      <section className="flex items-center justify-between gap-3 rounded-xl border border-[#14E5A5]/20 bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
+            <KeyRound size={17} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-black text-white">Get your Nnexora Key</p>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Browse available keys and choose one that fits.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/keys"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#14E5A5] px-3 py-2 text-xs font-black text-[#020B1A] transition hover:bg-[#2ff0b6]"
+        >
+          View keys
+          <ArrowUpRight size={13} />
+        </Link>
+      </section>
       <section className="rounded-xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -242,10 +262,10 @@ export default function DashboardPage() {
             bg: "bg-[#14E5A5]/10",
           },
           {
-            label: "Tap & Earn",
-            detail: "Claim timed rewards",
-            href: "/tap-earn",
-            icon: Timer,
+            label: "Earn",
+            detail: "Spin & Win + Tap & Earn",
+            href: "/earn",
+            icon: Sparkles,
             color: "text-[#14E5A5]",
             bg: "bg-[#14E5A5]/10",
           },
@@ -266,14 +286,6 @@ export default function DashboardPage() {
             bg: "bg-[#F59E0B]/10",
           },
           {
-            label: "Spin & Win",
-            detail: "Try your luck",
-            href: "/spin",
-            icon: Gamepad2,
-            color: "text-[#C4B5FD]",
-            bg: "bg-[#8B5CF6]/10",
-          },
-          {
             label: "Upgrade",
             detail: "Raise limits",
             href: "/upgrade",
@@ -281,14 +293,14 @@ export default function DashboardPage() {
             color: "text-[#FBBF24]",
             bg: "bg-[#F59E0B]/10",
           },
-          {
-            label: "Referral",
-            detail: "Invite friends",
-            href: "/referrals",
-            icon: UserRound,
-            color: "text-[#60A5FA]",
-            bg: "bg-[#2563EB]/10",
-          },
+          // {
+          //   label: "Referral",
+          //   detail: "Invite friends",
+          //   href: "/referrals",
+          //   icon: UserRound,
+          //   color: "text-[#60A5FA]",
+          //   bg: "bg-[#2563EB]/10",
+          // },
           // {
           //   label: "Support",
           //   detail: "Get help",

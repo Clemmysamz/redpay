@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f4f7f6] px-4">
       <form onSubmit={submit} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
-        <h1 className="text-2xl font-black text-[#132238]">Reset your REDPAY password</h1>
+        <h1 className="text-2xl font-black text-[#132238]">Reset your NnexoraPay password</h1>
         {sent ? (
           <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-700">
             If this email is registered, password reset instructions are on their way.

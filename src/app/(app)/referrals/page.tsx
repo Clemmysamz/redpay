@@ -93,7 +93,7 @@ export default function ReferralsPage() {
       <section>
         <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Referrals</p>
         <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Invite friends, earn together</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Your referral code, rewards, and activity are read from your RedPay account.</p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Your referral code, rewards, and activity are read from your NnexoraPay account.</p>
       </section>
 
       {error && <p role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm font-bold text-red-200">{error}</p>}
@@ -199,7 +199,7 @@ export default function ReferralsPage() {
         {data?.referrals.length ? (
           <div className="divide-y divide-[#1E4A7A]/50">
             {data.referrals.map((referral) => {
-              const name = referral.other_user?.full_name || referral.other_user?.username || "RedPay member";
+              const name = referral.other_user?.full_name || referral.other_user?.username || "NnexoraPay member";
               const username = referral.other_user?.username && referral.other_user.full_name
                 ? `@${referral.other_user.username}`
                 : null;

@@ -191,7 +191,7 @@ export default function AdminSupport() {
                 className={`w-full rounded-xl p-3 text-left transition ${selected?.id === conversation.id ? "bg-[#0B1E3F] ring-1 ring-[#14E5A5]/30" : "hover:bg-white/[0.04]"}`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="truncate text-sm font-black text-white">{conversation.profiles?.full_name || "RedPay user"}</p>
+                  <p className="truncate text-sm font-black text-white">{conversation.profiles?.full_name || "NnexoraPay user"}</p>
                   {conversation.status === "needs-human" && conversation.needs_human && <span aria-label="New human support request" className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-400" />}
                 </div>
                 <p className="mt-1 truncate text-xs text-slate-500">@{conversation.profiles?.username || "unknown"}</p>
@@ -204,7 +204,7 @@ export default function AdminSupport() {
         <div className="flex min-h-[420px] flex-col">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E4A7A]/50 px-4 py-3">
             <div className="min-w-0">
-              <p className="truncate text-sm font-black text-white">{selected?.profiles?.full_name || (selected ? "RedPay user" : "Select a conversation")}</p>
+              <p className="truncate text-sm font-black text-white">{selected?.profiles?.full_name || (selected ? "NnexoraPay user" : "Select a conversation")}</p>
               {selected && <p className="mt-0.5 text-xs text-slate-500">@{selected.profiles?.username || "unknown"}</p>}
             </div>
             {selected && (
@@ -226,7 +226,7 @@ export default function AdminSupport() {
               <div key={item.id} className={`flex ${item.sender_role === "human" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm ${item.sender_role === "human" ? "rounded-br-md bg-[#14E5A5] text-[#020B1A]" : item.sender_role === "user" ? "rounded-bl-md bg-[#0B1E3F] text-slate-100" : "rounded-bl-md bg-white/[0.08] text-slate-200"}`}>
                   <p className={`mb-1 text-[10px] font-black uppercase tracking-wide ${item.sender_role === "human" ? "text-[#075c43]" : "text-slate-400"}`}>
-                    {item.sender_role === "human" ? "You · Human support" : item.sender_role === "user" ? "Customer" : "RedPay AI"}
+                    {item.sender_role === "human" ? "You · Human support" : item.sender_role === "user" ? "Customer" : "NnexoraPay AI"}
                   </p>
                   <p className="whitespace-pre-wrap">{item.body}</p>
                   <time className={`mt-2 block text-right text-[10px] ${item.sender_role === "human" ? "text-[#075c43]/70" : "text-slate-500"}`}>
@@ -265,7 +265,7 @@ export default function AdminSupport() {
             <div className="mt-4 space-y-4">
               <div className="flex items-center gap-2">
                 <UserRound size={16} className="text-[#14E5A5]" />
-                <p className="text-sm font-bold text-white">{selected.profiles?.full_name || "RedPay user"}</p>
+                <p className="text-sm font-bold text-white">{selected.profiles?.full_name || "NnexoraPay user"}</p>
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase text-slate-500">Username</p>

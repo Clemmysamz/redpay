@@ -16,7 +16,7 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("error") === "reset_link_invalid") {
-      toast.error("This REDPAY password reset link is invalid or expired. Request a new link and try again.");
+      toast.error("This NnexoraPay password reset link is invalid or expired. Request a new link and try again.");
       url.searchParams.delete("error");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }
@@ -48,7 +48,7 @@ export default function ResetPasswordPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f4f7f6] px-4">
       <form onSubmit={submit} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-600">REDPAY</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-600">NNEXORAPAY</p>
         <h1 className="mt-2 text-2xl font-black text-[#132238]">Set a new password</h1>
         {done ? (
           <div className="mt-4 space-y-4">
@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <>
-            <p className="mt-2 text-sm text-slate-500">Choose a new password for your REDPAY account.</p>
+            <p className="mt-2 text-sm text-slate-500">Choose a new password for your NnexoraPay account.</p>
             {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p>}
             <Input
               required

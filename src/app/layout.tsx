@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RedPay",
+  title: "NnexoraPay",
   description: "Rewards, earnings and wallet platform",
   manifest: "/manifest.json",
 };
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="mobile-compact min-h-full flex flex-col">
         <TooltipProvider>
           {children}
           <Toaster richColors position="top-center" />

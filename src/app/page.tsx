@@ -15,10 +15,10 @@ export default function Home() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_5%,rgba(37,99,235,0.28),transparent_38rem)]" />
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <header className="flex items-center justify-between border-b border-white/10 py-5">
-          <Link href="/" className="flex items-center gap-3" aria-label="RedPay home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">R</span>
+          <Link href="/" className="flex items-center gap-3" aria-label="NnexoraPay home">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">N</span>
             <span>
-              <span className="block text-lg font-black tracking-tight">REDPAY</span>
+              <span className="block text-lg font-black tracking-tight">NNEXORAPAY</span>
               <span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span>
             </span>
           </Link>
@@ -37,7 +37,7 @@ export default function Home() {
               Make every small win <span className="text-[#14E5A5]">count.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
-              Welcome to RedPay. Keep up with daily tasks, follow your rewards, and manage your wallet from a clear, easy-to-use dashboard.
+              Welcome to NnexoraPay. Keep up with daily tasks, follow your rewards, and manage your wallet from a clear, easy-to-use dashboard.
             </p>
           </div>
 
@@ -58,7 +58,7 @@ export default function Home() {
                <div className="absolut left-0 top-30 z-10 w-[min(17rem,78%)] rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/85 p-4 shadow-xl shadow-black/30 backdrop-blur-md sm:left-2 sm:top-8 sm:p-5">
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]"><WalletCards size={20} /></span>
-                <div><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Your RedPay overview</p><p className="mt-1 text-sm font-black text-white">Tasks · Wallet · Activity</p></div>
+                <div><p className="text-xs font-bold uppercase tracking-wider text-slate-400">Your NnexoraPay overview</p><p className="mt-1 text-sm font-black text-white">Tasks · Wallet · Activity</p></div>
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-[#1E4A7A]/60 pt-3">
                 <span className="text-xs text-slate-400">Your dashboard, all in one place</span>
@@ -66,7 +66,7 @@ export default function Home() {
               </div>
             </div>
               </div>
-              <p className="mt-3 text-xs text-slate-300">Create an account to access your personal RedPay dashboard.</p>
+              <p className="mt-3 text-xs text-slate-300">Create an account to access your personal NnexoraPay dashboard.</p>
             </div>
           </div>
         </section>
@@ -81,7 +81,7 @@ export default function Home() {
           ))}
         </section>
         <footer className="flex flex-col items-center justify-between gap-3 border-t border-white/10 py-6 text-xs text-slate-500 sm:flex-row">
-          <span>RedPay</span>
+          <span>NnexoraPay</span>
           <span>Sign in or create an account to continue to your dashboard.</span>
         </footer>
       </div>

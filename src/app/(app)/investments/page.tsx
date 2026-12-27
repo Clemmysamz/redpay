@@ -210,7 +210,7 @@ export default function InvestmentsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Grow with RedPay</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Grow with NnexoraPay</p>
         <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Investment plans</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Review each plan’s amount, projected return, and duration. Payment is confirmed by an administrator before an order becomes active.</p>
       </header>
@@ -278,7 +278,7 @@ export default function InvestmentsPage() {
         <DialogContent className="max-h-[90vh] overflow-y-auto border-[#1E4A7A] bg-[#04142E] text-white sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Submit investment payment proof</DialogTitle>
-            <DialogDescription className="text-slate-400">Transfer the exact principal amount to an official RedPay account and submit your reference and proof.</DialogDescription>
+            <DialogDescription className="text-slate-400">Transfer the exact principal amount to an official NnexoraPay account and submit your reference and proof.</DialogDescription>
           </DialogHeader>
           {selectedOrder && <div className="space-y-4">
             <div className="rounded-xl border border-[#1E4A7A]/50 bg-[#020B1A]/60 p-4">

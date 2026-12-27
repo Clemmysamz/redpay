@@ -58,7 +58,7 @@ export default function VideosPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Learn with RedPay</p>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Learn with NnexoraPay</p>
         <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Video Library</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Watch the latest platform guides, announcements, and helpful walkthroughs.</p>
       </header>
@@ -107,7 +107,7 @@ export default function VideosPage() {
                   </div>
                   <div className="p-4">
                     <h3 className="line-clamp-2 font-black text-white">{video.title}</h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-400">{video.description || "Watch this RedPay video."}</p>
+                    <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-400">{video.description || "Watch this NnexoraPay video."}</p>
                   </div>
                 </button>
               );

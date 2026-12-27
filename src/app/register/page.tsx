@@ -112,12 +112,12 @@ export default function RegisterPage() {
       />
       <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <section className="mx-auto w-full max-w-lg">
-          <Link href="/" className="inline-flex items-center gap-3" aria-label="RedPay home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">R</span>
-            <span><span className="block text-lg font-black tracking-tight">REDPAY</span><span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span></span>
+          <Link href="/" className="inline-flex items-center gap-3" aria-label="NnexoraPay home">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">N</span>
+            <span><span className="block text-lg font-black tracking-tight">NNEXORAPAY</span><span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span></span>
           </Link>
           <div className="mt-8 lg:mt-14">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#14E5A5]/25 bg-[#14E5A5]/10 px-3 py-1.5 text-xs font-bold text-[#5df0c0]"><BadgeCheck size={15} /> Start with RedPay</div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#14E5A5]/25 bg-[#14E5A5]/10 px-3 py-1.5 text-xs font-bold text-[#5df0c0]"><BadgeCheck size={15} /> Start with NnexoraPay</div>
             <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">Your next step starts here.</h1>
             <p className="mt-4 max-w-md text-sm leading-6 text-slate-400 sm:text-base">Create an account to explore daily tasks, keep up with your rewards, and access your personal dashboard.</p>
             <div className="mt-7 space-y-3">
@@ -130,7 +130,7 @@ export default function RegisterPage() {
         <section className="mx-auto w-full max-w-2xl rounded-3xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-6 shadow-2xl shadow-black/25 sm:p-8">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Create account</p>
-            <h2 className="mt-2 text-2xl font-black text-white">Join RedPay</h2>
+            <h2 className="mt-2 text-2xl font-black text-white">Join NnexoraPay</h2>
             <p className="mt-2 text-sm text-slate-400">Add your details below to get started.</p>
           </div>
           <form onSubmit={handleSubmit} className="mt-6">
@@ -159,7 +159,7 @@ export default function RegisterPage() {
             </div>
             <DialogTitle className="text-xl font-black">Check your email</DialogTitle>
             <DialogDescription className="text-slate-300">
-              We sent an account confirmation link to <strong className="text-white">{registeredEmail}</strong>. Open your inbox and click the confirmation button to verify your email and continue to your REDPAY dashboard.
+              We sent an account confirmation link to <strong className="text-white">{registeredEmail}</strong>. Open your inbox and click the confirmation button to verify your email and continue to your NnexoraPay dashboard.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm text-slate-300">

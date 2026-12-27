@@ -17,7 +17,7 @@ export type GeneralSettings = {
 };
 
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
-  platformName: "RedPay",
+  platformName: "NnexoraPay",
   supportEmail: "support@redpay.app",
   supportWhatsappLink: "",
   supportTelegramLink: "",

@@ -1,6 +1,6 @@
 {
-  "name": "RedPay",
-  "short_name": "RedPay",
+  "name": "NnexoraPay",
+  "short_name": "NnexoraPay",
   "description": "Rewards, earnings and wallet platform",
   "start_url": "/dashboard",
   "display": "standalone",

@@ -21,7 +21,7 @@ export default function LoginPage() {
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("error") === "confirmation_failed") {
-      toast.error("That REDPAY confirmation link is invalid or expired. Request a new confirmation email and try again.");
+      toast.error("That NnexoraPay confirmation link is invalid or expired. Request a new confirmation email and try again.");
       url.searchParams.delete("error");
       window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
     }
@@ -44,10 +44,10 @@ export default function LoginPage() {
     try {
       const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) throw signInError;
-      if (!data.session) throw new Error("RedPay could not establish your sign-in session. Please try again.");
+      if (!data.session) throw new Error("NnexoraPay could not establish your sign-in session. Please try again.");
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
-      if (!userData.user) throw new Error("RedPay could not verify your sign-in session. Please try again.");
+      if (!userData.user) throw new Error("NnexoraPay could not verify your sign-in session. Please try again.");
       router.replace(destination);
       router.refresh();
     } catch (error) {
@@ -69,14 +69,14 @@ export default function LoginPage() {
       />
       <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[1fr_0.85fr] lg:gap-20">
         <section className="mx-auto w-full max-w-xl">
-          <Link href="/" className="inline-flex items-center gap-3" aria-label="RedPay home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">R</span>
-            <span><span className="block text-lg font-black tracking-tight">REDPAY</span><span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span></span>
+          <Link href="/" className="inline-flex items-center gap-3" aria-label="NnexoraPay home">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">N</span>
+            <span><span className="block text-lg font-black tracking-tight">NNEXORAPAY</span><span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span></span>
           </Link>
           <div className="mt-10 lg:mt-16">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#14E5A5]/25 bg-[#14E5A5]/10 px-3 py-1.5 text-xs font-bold text-[#5df0c0]"><BadgeCheck size={15} /> Your wallet is waiting</div>
             <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-5xl">Welcome back.</h1>
-            <p className="mt-4 max-w-md text-sm leading-6 text-slate-400 sm:text-base">Sign in to pick up where you left off and see your RedPay activity in one place.</p>
+            <p className="mt-4 max-w-md text-sm leading-6 text-slate-400 sm:text-base">Sign in to pick up where you left off and see your NnexoraPay activity in one place.</p>
             <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <div className="flex items-center gap-3 rounded-2xl border border-[#1E4A7A]/60 bg-[#0B1E3F]/60 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]"><Gift size={19} /></span><span><span className="block text-sm font-black">Daily tasks</span><span className="mt-1 block text-xs text-slate-400">Keep track of your progress and rewards.</span></span></div>
               <div className="flex items-center gap-3 rounded-2xl border border-[#1E4A7A]/60 bg-[#0B1E3F]/60 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#2563EB]/15 text-[#60A5FA]"><ShieldCheck size={19} /></span><span><span className="block text-sm font-black">Your account</span><span className="mt-1 block text-xs text-slate-400">Review wallet activity from your dashboard.</span></span></div>
@@ -105,7 +105,7 @@ export default function LoginPage() {
               {submitting ? "Signing in…" : <>Sign in <ArrowRight size={17} className="ml-2" /></>}
             </Button>
           </form>
-          <p className="mt-6 border-t border-[#1E4A7A]/60 pt-5 text-center text-sm text-slate-400">New to RedPay? <Link href="/register" className="font-black text-[#14E5A5] hover:text-[#5df0c0]">Create an account</Link></p>
+          <p className="mt-6 border-t border-[#1E4A7A]/60 pt-5 text-center text-sm text-slate-400">New to NnexoraPay? <Link href="/register" className="font-black text-[#14E5A5] hover:text-[#5df0c0]">Create an account</Link></p>
         </section>
       </div>
     </main>

@@ -258,6 +258,214 @@ textarea::placeholder {
   color: #c4b5fd !important;
 }
 
+@media (max-width: 767px) {
+  .mobile-compact :is([class~="text-xs"]) {
+    font-size: 0.6875rem !important;
+  }
+
+  .mobile-compact :is([class~="text-sm"]) {
+    font-size: 0.8125rem !important;
+  }
+
+  .mobile-compact :is([class~="text-base"]) {
+    font-size: 0.9375rem !important;
+  }
+
+  .mobile-compact :is([class~="text-lg"]) {
+    font-size: 1rem !important;
+  }
+
+  .mobile-compact :is([class~="text-xl"]) {
+    font-size: 1.125rem !important;
+  }
+
+  .mobile-compact :is([class~="text-2xl"]) {
+    font-size: 1.3125rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .mobile-compact :is([class~="text-3xl"]) {
+    font-size: 1.5625rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .mobile-compact :is([class~="text-4xl"]) {
+    font-size: 1.8125rem !important;
+    line-height: 1.1 !important;
+  }
+
+  .mobile-compact :is([class~="text-5xl"]) {
+    font-size: 2.125rem !important;
+    line-height: 1.08 !important;
+  }
+
+  .mobile-compact :is([class~="text-6xl"]) {
+    font-size: 2.5rem !important;
+    line-height: 1.05 !important;
+  }
+
+  .mobile-compact :is([class~="text-7xl"]) {
+    font-size: 2.875rem !important;
+    line-height: 1.05 !important;
+  }
+
+  .mobile-compact [class~="p-3"] {
+    padding: 0.625rem !important;
+  }
+
+  .mobile-compact [class~="p-4"] {
+    padding: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="p-5"], [class~="p-6"]) {
+    padding: 1rem !important;
+  }
+
+  .mobile-compact [class~="p-8"] {
+    padding: 1.25rem !important;
+  }
+
+  .mobile-compact :is([class~="px-3"]) {
+    padding-inline: 0.625rem !important;
+  }
+
+  .mobile-compact [class~="px-4"] {
+    padding-inline: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="px-5"], [class~="px-6"]) {
+    padding-inline: 1rem !important;
+  }
+
+  .mobile-compact [class~="px-8"] {
+    padding-inline: 1.25rem !important;
+  }
+
+  .mobile-compact [class~="py-3"] {
+    padding-block: 0.5rem !important;
+  }
+
+  .mobile-compact [class~="py-4"] {
+    padding-block: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="py-5"], [class~="py-6"]) {
+    padding-block: 1rem !important;
+  }
+
+  .mobile-compact [class~="py-7"] {
+    padding-block: 1.125rem !important;
+  }
+
+  .mobile-compact [class~="py-8"] {
+    padding-block: 1.25rem !important;
+  }
+
+  .mobile-compact [class~="pt-4"] {
+    padding-top: 0.75rem !important;
+  }
+
+  .mobile-compact [class~="pb-4"] {
+    padding-bottom: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="pt-5"], [class~="pt-6"]) {
+    padding-top: 1rem !important;
+  }
+
+  .mobile-compact :is([class~="pb-5"], [class~="pb-6"]) {
+    padding-bottom: 1rem !important;
+  }
+
+  .mobile-compact [class~="mx-4"] {
+    margin-inline: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="mx-5"], [class~="mx-6"]) {
+    margin-inline: 1rem !important;
+  }
+
+  .mobile-compact [class~="my-4"] {
+    margin-block: 0.75rem !important;
+  }
+
+  .mobile-compact :is([class~="my-5"], [class~="my-6"]) {
+    margin-block: 1rem !important;
+  }
+
+  .mobile-compact [class~="mt-4"] {
+    margin-block-start: 0.75rem !important;
+  }
+
+  .mobile-compact [class~="mt-5"] {
+    margin-block-start: 0.875rem !important;
+  }
+
+  .mobile-compact [class~="mt-6"] {
+    margin-block-start: 1rem !important;
+  }
+
+  .mobile-compact :is([class~="mt-8"]) {
+    margin-block-start: 1.5rem !important;
+  }
+
+  .mobile-compact :is([class~="mb-4"]) {
+    margin-block-end: 0.75rem !important;
+  }
+
+  .mobile-compact [class~="mb-5"] {
+    margin-block-end: 0.875rem !important;
+  }
+
+  .mobile-compact :is([class~="mb-6"]) {
+    margin-block-end: 1rem !important;
+  }
+
+  .mobile-compact :is([class~="mb-8"], [class~="mb-9"]) {
+    margin-block-end: 1.5rem !important;
+  }
+
+  .mobile-compact :is([class~="gap-3"]) {
+    gap: 0.625rem !important;
+  }
+
+  .mobile-compact [class~="gap-4"] {
+    gap: 0.75rem !important;
+  }
+
+  .mobile-compact [class~="gap-5"] {
+    gap: 0.875rem !important;
+  }
+
+  .mobile-compact [class~="gap-6"] {
+    gap: 1rem !important;
+  }
+
+  .mobile-compact [class~="gap-8"] {
+    gap: 1.5rem !important;
+  }
+
+  .mobile-compact [class~="space-y-4"] > :not(:last-child) {
+    margin-block-end: 0.75rem !important;
+  }
+
+  .mobile-compact [class~="space-y-5"] > :not(:last-child) {
+    margin-block-end: 0.875rem !important;
+  }
+
+  .mobile-compact [class~="space-y-6"] > :not(:last-child) {
+    margin-block-end: 1rem !important;
+  }
+
+  .mobile-compact [class~="space-y-8"] > :not(:last-child) {
+    margin-block-end: 1.5rem !important;
+  }
+
+  .admin-theme main > div > div:first-child {
+    padding: 1rem;
+  }
+}
+
 .admin-theme .bg-indigo-50 {
   background-color: rgba(129, 140, 248, 0.12) !important;
 }

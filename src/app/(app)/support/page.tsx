@@ -436,7 +436,7 @@ export default function SupportPage() {
               </span>
               <div className="min-w-0">
                 <h2 className="truncate text-sm font-black text-white">
-                  RedPay Support
+                  NnexoraPay Support
                 </h2>
                 <p
                   className={`mt-1 flex items-center gap-1.5 text-xs font-bold ${statusColor}`}
@@ -479,7 +479,7 @@ export default function SupportPage() {
                         ? "You"
                         : message.senderRole === "human"
                           ? "Human support"
-                          : "RedPay assistant"}
+                          : "NnexoraPay assistant"}
                     </p>
                     <p className="whitespace-pre-wrap text-sm leading-6">
                       {message.text}

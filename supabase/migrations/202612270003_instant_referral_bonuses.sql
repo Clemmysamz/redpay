@@ -146,7 +146,7 @@ BEGIN
       'referral_reward',
       'earned_balance',
       v_reference,
-      'Referral bonus for inviting a new REDPAY user',
+      'Referral bonus for inviting a new NnexoraPay user',
       v_referrer_bonus,
       'successful',
       jsonb_build_object('referral_id', p_referral_id, 'reward_type', 'referral_bonus')
