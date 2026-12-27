@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BadgeCheck, Gift, ShieldCheck } from "lucide-react";
 import moneyImage from "@/images/money1.png";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,6 +17,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("error") === "confirmation_failed") {
+      toast.error("That REDPAY confirmation link is invalid or expired. Request a new confirmation email and try again.");
+      url.searchParams.delete("error");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -27,19 +37,22 @@ export default function LoginPage() {
       : "/dashboard";
     const supabase = createClient();
     if (!supabase) {
-      router.push(destination);
+      setError("Supabase is not configured. Please try again later.");
+      setSubmitting(false);
       return;
     }
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
-        setSubmitting(false);
-      } else {
-        router.push(destination);
-      }
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) throw signInError;
+      if (!data.session) throw new Error("RedPay could not establish your sign-in session. Please try again.");
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!userData.user) throw new Error("RedPay could not verify your sign-in session. Please try again.");
+      router.replace(destination);
+      router.refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
+    } finally {
       setSubmitting(false);
     }
   }

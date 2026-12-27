@@ -4,6 +4,8 @@ export type GeneralSettings = {
   supportWhatsappLink: string;
   supportTelegramLink: string;
   referralReward: number;
+  referralBonusReferrer: number;
+  referralBonusReferred: number;
   withdrawalFeePercent: number;
   minimumWithdrawal: number;
   processingTime: string;
@@ -20,6 +22,8 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   supportWhatsappLink: "",
   supportTelegramLink: "",
   referralReward: 5200,
+  referralBonusReferrer: 12000,
+  referralBonusReferred: 12000,
   withdrawalFeePercent: 10,
   minimumWithdrawal: 1000,
   processingTime: "1-2 business days",

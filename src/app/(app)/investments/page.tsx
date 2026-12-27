@@ -32,6 +32,12 @@ function statusLabel(status: string) {
   return status.replaceAll("_", " ");
 }
 
+function getReturnedOrderId(result: unknown) {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return null;
+  const id = (result as Record<string, unknown>).id;
+  return typeof id === "string" && id.length > 0 ? id : null;
+}
+
 export default function InvestmentsPage() {
   const client = useMemo(() => createClient(), []);
   const [userId, setUserId] = useState("");
@@ -39,6 +45,7 @@ export default function InvestmentsPage() {
   const [orders, setOrders] = useState<InvestmentOrder[]>([]);
   const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<InvestmentOrder | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [reference, setReference] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [uploadedProofPath, setUploadedProofPath] = useState<string | null>(null);
@@ -100,26 +107,29 @@ export default function InvestmentsPage() {
     setCreatingPlanId(plan.id);
     try {
       const { key, token } = requestTokenFor(userId, plan.id);
-      const { error: rpcError } = await client.rpc("create_investment_order", {
+      const { data: result, error: rpcError } = await client.rpc("create_investment_order", {
         p_plan_id: plan.id,
         p_request_token: token,
       });
       if (rpcError) throw rpcError;
+      const orderId = getReturnedOrderId(result);
+      if (!orderId) throw new Error("The investment order was created without returning its order ID.");
 
       const { data: order, error: orderError } = await client
         .from("investment_orders")
         .select("*")
-        .eq("request_token", token)
+        .eq("id", orderId)
         .single();
       if (orderError) throw orderError;
       window.sessionStorage.removeItem(key);
       const createdOrder = order as InvestmentOrder;
       setOrders((current) => [createdOrder, ...current.filter((item) => item.id !== createdOrder.id)]);
       setSelectedOrder(createdOrder);
+      setSelectedOrderId(orderId);
       setReference("");
       setProof(null);
       setUploadedProofPath(null);
-      toast.success("Investment order created. Complete the bank transfer to submit your proof.");
+      toast.success("Draft created. Complete the transfer and submit proof to send it for admin review.");
     } catch (createError) {
       console.error("[Investments] Failed to create investment order", createError);
       toast.error(createError instanceof Error ? createError.message : "Could not create investment order.");
@@ -129,7 +139,7 @@ export default function InvestmentsPage() {
   }
 
   async function submitPaymentProof() {
-    if (!client || !selectedOrder || !userId || !proof || !reference.trim()) {
+    if (!client || !selectedOrder || !selectedOrderId || !userId || !proof || !reference.trim()) {
       toast.error("Choose a proof file and enter the payment reference.");
       return;
     }
@@ -142,7 +152,7 @@ export default function InvestmentsPage() {
     try {
       let proofPath = uploadedProofPath;
       if (!proofPath) {
-        proofPath = proofObjectPath(userId, selectedOrder.id, proof);
+        proofPath = proofObjectPath(userId, selectedOrderId, proof);
         const { data: signedUpload, error: signedUploadError } = await client.storage
           .from(PROOF_BUCKET)
           .createSignedUploadUrl(proofPath);
@@ -158,13 +168,14 @@ export default function InvestmentsPage() {
       }
 
       const { error: submitError } = await client.rpc("submit_investment_payment_proof", {
-        p_order_id: selectedOrder.id,
+        p_order_id: selectedOrderId,
         p_proof_path: proofPath,
         p_payment_reference: reference.trim(),
       });
       if (submitError) throw submitError;
 
       setSelectedOrder(null);
+      setSelectedOrderId(null);
       setReference("");
       setProof(null);
       setUploadedProofPath(null);
@@ -254,7 +265,7 @@ export default function InvestmentsPage() {
               <div><p className="text-[10px] font-bold uppercase text-slate-500">Matures</p><p className="mt-1 text-sm font-black text-white">{order.matures_at ? new Date(order.matures_at).toLocaleDateString() : "After approval"}</p></div>
             </div>
             {order.status === "awaiting_payment" && (
-              <Button size="sm" onClick={() => { setSelectedOrder(order); setReference(""); setProof(null); setUploadedProofPath(null); }} className="mt-4 bg-[#14E5A5] font-black text-[#020B1A]"><Upload size={14} className="mr-2" />Submit payment proof</Button>
+              <Button size="sm" onClick={() => { setSelectedOrder(order); setSelectedOrderId(order.id); setReference(""); setProof(null); setUploadedProofPath(null); }} className="mt-4 bg-[#14E5A5] font-black text-[#020B1A]"><Upload size={14} className="mr-2" />Submit payment proof</Button>
             )}
             {order.status === "payment_submitted" && order.payment_proof_path && <Button size="sm" variant="outline" onClick={() => void openProof(order)} className="mt-4"><ArrowDownToLine size={14} className="mr-2" />View submitted proof</Button>}
             {order.status === "active" && order.starts_at && <p className="mt-4 flex items-center gap-2 text-xs text-[#14E5A5]"><CircleCheck size={15} />Active since {new Date(order.starts_at).toLocaleDateString()}</p>}
@@ -263,7 +274,7 @@ export default function InvestmentsPage() {
         ))}
       </section>
 
-      <Dialog open={selectedOrder !== null} onOpenChange={(open) => { if (!open && !submittingProof) setSelectedOrder(null); }}>
+      <Dialog open={selectedOrder !== null} onOpenChange={(open) => { if (!open && !submittingProof) { setSelectedOrder(null); setSelectedOrderId(null); } }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto border-[#1E4A7A] bg-[#04142E] text-white sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Submit investment payment proof</DialogTitle>

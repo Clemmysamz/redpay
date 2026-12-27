@@ -16,12 +16,20 @@ export async function POST(request: NextRequest) {
   if (!access.authorized) return NextResponse.json({ error: access.message }, { status: access.status });
   const body = await request.json();
   if (!body.name) return NextResponse.json({ error: "Product name is required" }, { status: 400 });
+  const price = body.price === null || body.price === "" ? null : Number(body.price);
+  const uses = Number(body.uses);
+  if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+    return NextResponse.json({ error: "Price must be greater than zero" }, { status: 400 });
+  }
+  if (!Number.isInteger(uses) || uses <= 0) {
+    return NextResponse.json({ error: "Uses must be a positive whole number" }, { status: 400 });
+  }
   const { data, error } = await access.supabase.from("access_products").insert({
     name: body.name,
-    price: Number(body.price) || null,
-    validity: body.validity,
-    uses: Number(body.uses) || 1,
-    description: body.description,
+    price,
+    validity: body.validity?.trim() || null,
+    uses,
+    description: body.description?.trim() || null,
     active: body.active !== false,
   }).select().single();
   if (error) { logSupabaseError("POST /api/admin/products insert access_products", error); return NextResponse.json({ error: error.message }, { status: 500 }); }
@@ -32,12 +40,29 @@ export async function PATCH(request: NextRequest) {
   const access = await getAdminDatabaseAccess();
   if (!access.authorized) return NextResponse.json({ error: access.message }, { status: access.status });
   const body = await request.json();
+  if (!body.id) return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
   const updates: Record<string, unknown> = {};
-  if (body.name) updates.name = body.name;
-  if (body.price !== undefined) updates.price = body.price === null ? null : Number(body.price);
-  if (body.validity) updates.validity = body.validity;
-  if (body.uses !== undefined) updates.uses = Number(body.uses);
-  if (body.description !== undefined) updates.description = body.description;
+  if (body.name !== undefined) {
+    const name = String(body.name).trim();
+    if (!name) return NextResponse.json({ error: "Product name is required" }, { status: 400 });
+    updates.name = name;
+  }
+  if (body.price !== undefined) {
+    const price = body.price === null || body.price === "" ? null : Number(body.price);
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+      return NextResponse.json({ error: "Price must be greater than zero" }, { status: 400 });
+    }
+    updates.price = price;
+  }
+  if (body.validity !== undefined) updates.validity = String(body.validity).trim() || null;
+  if (body.uses !== undefined) {
+    const uses = Number(body.uses);
+    if (!Number.isInteger(uses) || uses <= 0) {
+      return NextResponse.json({ error: "Uses must be a positive whole number" }, { status: 400 });
+    }
+    updates.uses = uses;
+  }
+  if (body.description !== undefined) updates.description = String(body.description).trim() || null;
   if (typeof body.active === "boolean") updates.active = body.active;
   const { data, error } = await access.supabase.from("access_products").update(updates).eq("id", body.id).select().single();
   if (error) { logSupabaseError("PATCH /api/admin/products update access_products", error); return NextResponse.json({ error: error.message }, { status: 500 }); }

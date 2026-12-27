@@ -1,30 +1,45 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDatabaseAccess } from "@/lib/supabase/admin";
+import { createServerSupabase } from "@/lib/supabase/server";
 import { logSupabaseError } from "@/lib/supabase/logging";
 
 export async function GET() {
-  const access = await getAdminDatabaseAccess("owner");
-
-  if (!access.authorized) {
+  const supabase = await createServerSupabase();
+  if (!supabase) {
     return NextResponse.json(
-      { error: access.message },
-      { status: access.status },
+      { error: "Supabase is not configured" },
+      { status: 503 },
     );
   }
 
-  const { data, error } = await access.supabase
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+  if (authError || !user) {
+    if (authError) logSupabaseError("GET /api/bank-accounts auth.getUser", authError);
+    return NextResponse.json(
+      { error: "Authentication required" },
+      { status: 401 },
+    );
+  }
+
+  const { data, error } = await supabase
     .from("bank_accounts")
-    .select("*")
+    .select("account_name,bank_name,account_number,payment_purpose")
     .eq("is_active", true)
     .order("created_at", { ascending: false });
 
   if (error) {
-    logSupabaseError("GET /api/admin/bank-accounts", error);
+    logSupabaseError("GET /api/bank-accounts", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ accounts: data ?? [] });
+  return NextResponse.json(
+    { accounts: data ?? [] },
+    { headers: { "Cache-Control": "private, no-store, max-age=0" } },
+  );
 }
 
 export async function POST(request: NextRequest) {

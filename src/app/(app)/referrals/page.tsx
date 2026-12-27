@@ -7,23 +7,32 @@ import { Button } from "@/components/ui/button";
 
 type Referral = {
   id: string;
+  role: "referrer" | "referred";
   status: string;
-  reward_status: string;
-  reward: number | null;
   registered_at: string;
   qualified_at: string | null;
-  referred_user: { full_name: string | null; username: string | null } | null;
+  other_user: { full_name: string | null; username: string | null } | null;
+  own_reward: Reward | null;
+  referrer_reward: Reward | null;
+  referred_reward: Reward | null;
+};
+
+type Reward = {
+  amount: number;
+  status: string;
+  wallet_transaction_id: string | null;
 };
 
 type ReferralData = {
   referralCode: string | null;
   referrals: Referral[];
   totalCount: number;
-  pendingCount: number;
-  qualifiedCount: number;
-  approvedRewardCount: number;
+  registeredCount: number;
+  rewardedCount: number;
+  creditedRewardCount: number;
   earnings: number;
-  rewardPerReferral: number | null;
+  referralBonusReferrer: number;
+  referralBonusReferred: number;
   settingsError: string | null;
 };
 
@@ -74,9 +83,9 @@ export default function ReferralsPage() {
 
   const stats = [
     { label: "Total referred", value: data?.totalCount },
-    { label: "Pending referrals", value: data?.pendingCount },
-    { label: "Qualified referrals", value: data?.qualifiedCount },
-    { label: "Approved rewards", value: data?.approvedRewardCount },
+    { label: "Registered referrals", value: data?.registeredCount },
+    { label: "Rewarded referrals", value: data?.rewardedCount },
+    { label: "Rewards credited", value: data?.creditedRewardCount },
   ];
 
   return (
@@ -93,18 +102,24 @@ export default function ReferralsPage() {
       <section className="overflow-hidden rounded-3xl border border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] to-[#0B1E3F] p-5 text-white sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Referral rewards</p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight">
-              {data?.rewardPerReferral === null || !data ? "—" : money(data.rewardPerReferral)}
-              <span className="text-base font-bold text-slate-300"> per eligible referral</span>
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">Rewards are credited after the referral meets eligibility requirements and is approved.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Referral bonuses</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">
+              When someone registers with a valid referral code, both bonuses are automatically credited to earned balance.
+            </p>
           </div>
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#14E5A5]/10 text-[#14E5A5]"><Gift size={22} /></span>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 sm:max-w-md">
+        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total referral earnings</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Referrer&apos;s bonus</p>
+            <p className="mt-1 text-xl font-black">{data ? money(data.referralBonusReferrer) : "—"}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">New user&apos;s bonus</p>
+            <p className="mt-1 text-xl font-black">{data ? money(data.referralBonusReferred) : "—"}</p>
+          </div>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your referral earnings</p>
             <p className="mt-1 text-xl font-black">{data ? money(data.earnings) : "—"}</p>
           </div>
         </div>
@@ -160,8 +175,8 @@ export default function ReferralsPage() {
           <ol className="mt-5 space-y-4">
             {[
               "Share your referral code or sign-up link.",
-              "Your friend registers using your referral details.",
-              "Qualified referrals and approved rewards appear in your activity.",
+              "Your friend registers using your valid referral code.",
+              "Both referral bonuses are credited automatically to earned balance.",
             ].map((step, index) => (
               <li key={step} className="flex items-start gap-3">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#14E5A5]/10 text-xs font-black text-[#14E5A5]">{index + 1}</span>
@@ -169,39 +184,55 @@ export default function ReferralsPage() {
               </li>
             ))}
           </ol>
-          <div className="mt-5 rounded-xl border border-[#1E4A7A]/50 bg-[#07172f]/70 p-3 text-xs leading-5 text-slate-400">Rewards are subject to referral eligibility and account verification.</div>
+          <div className="mt-5 rounded-xl border border-[#1E4A7A]/50 bg-[#07172f]/70 p-3 text-xs leading-5 text-slate-400">Invalid codes and self-referrals do not earn bonuses. Referral rewards are recorded as successful wallet transactions.</div>
         </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90">
         <div className="flex items-center justify-between border-b border-[#1E4A7A]/50 px-5 py-4">
           <div>
-            <h2 className="font-black text-white">Referral activity</h2>
-            <p className="mt-1 text-xs text-slate-400">People who joined using your referral code.</p>
+            <h2 className="font-black text-white">Referral history</h2>
+            <p className="mt-1 text-xs text-slate-400">Your sent and received referrals, with each bonus status.</p>
           </div>
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#2563EB]/15 text-[#60A5FA]"><Users size={19} /></span>
         </div>
         {data?.referrals.length ? (
           <div className="divide-y divide-[#1E4A7A]/50">
             {data.referrals.map((referral) => {
-              const name = referral.referred_user?.full_name || referral.referred_user?.username || "RedPay member";
-              const username = referral.referred_user?.username && referral.referred_user.full_name
-                ? `@${referral.referred_user.username}`
+              const name = referral.other_user?.full_name || referral.other_user?.username || "RedPay member";
+              const username = referral.other_user?.username && referral.other_user.full_name
+                ? `@${referral.other_user.username}`
                 : null;
 
               return (
-                <article key={referral.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-white">{name}</p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      Joined {formatDate(referral.registered_at)}{username ? ` · ${username}` : ""}
-                    </p>
-                    <p className="mt-1 text-xs capitalize text-slate-400">
-                      {readableStatus(referral.status)} · reward {readableStatus(referral.reward_status)}
-                      {referral.qualified_at ? ` · qualified ${formatDate(referral.qualified_at)}` : ""}
+                <article key={referral.id} className="space-y-3 px-5 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-white">
+                        {referral.role === "referrer" ? "Invited" : "Invited by"}: {name}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {referral.role === "referrer" ? "Registered" : "You registered"} {formatDate(referral.registered_at)}{username ? ` · @${username}` : ""}
+                      </p>
+                      <p className="mt-1 text-xs capitalize text-slate-400">
+                        Referral {readableStatus(referral.status)}
+                        {referral.qualified_at ? ` · qualified ${formatDate(referral.qualified_at)}` : ""}
+                      </p>
+                    </div>
+                    <p className="text-xs font-black capitalize text-[#5df0c0]">
+                      Your bonus: {referral.own_reward
+                        ? `${money(referral.own_reward.amount)} · ${readableStatus(referral.own_reward.status)}`
+                        : "Not issued"}
                     </p>
                   </div>
-                  <p className="text-sm font-black text-[#5df0c0]">{referral.reward === null ? "—" : money(referral.reward)}</p>
+                  <div className="grid gap-2 text-xs sm:grid-cols-2">
+                    <p className="rounded-lg bg-[#07172f] p-3 text-slate-300">
+                      Referrer&apos;s bonus: <span className="font-bold text-white">{formatReward(referral.referrer_reward)}</span>
+                    </p>
+                    <p className="rounded-lg bg-[#07172f] p-3 text-slate-300">
+                      New user&apos;s bonus: <span className="font-bold text-white">{formatReward(referral.referred_reward)}</span>
+                    </p>
+                  </div>
                 </article>
               );
             })}
@@ -219,4 +250,10 @@ export default function ReferralsPage() {
       </section>
     </div>
   );
+}
+
+function formatReward(reward: Reward | null): string {
+  return reward
+    ? `${money(reward.amount)} · ${readableStatus(reward.status)}`
+    : "Not issued";
 }

@@ -4,18 +4,24 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BadgeCheck, Gift, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Gift, MailCheck, ShieldCheck } from "lucide-react";
 import moneyImage from "@/images/money1.png";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { authCallbackUrl } from "@/lib/supabase/auth-callback-url";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [values, setValues] = useState({ name: "", username: "", email: "", phone: "", password: "", confirm: "" });
   const referralInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [resendError, setResendError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -28,32 +34,69 @@ export default function RegisterPage() {
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
-    setSuccess("");
     if (values.password !== values.confirm) { setError("Passwords do not match"); return; }
     if (values.password.length < 8) { setError("Password must be at least 8 characters"); return; }
     setSubmitting(true);
     const supabase = createClient();
     if (!supabase) {
-      setSuccess("Demo mode: account validation complete.");
-      router.push("/dashboard");
+      setError("Supabase is not configured. Please try again later.");
+      setSubmitting(false);
       return;
     }
     try {
-      const { error } = await supabase.auth.signUp({
-        email: values.email,
+      const email = values.email.trim();
+      const { data, error } = await supabase.auth.signUp({
+        email,
         password: values.password,
-        options: { data: { full_name: values.name, username: values.username, phone: values.phone, referral_code: referralInput.current?.value.trim() ?? "" } },
+        options: {
+          emailRedirectTo: authCallbackUrl("/dashboard"),
+          data: {
+            full_name: values.name,
+            username: values.username,
+            phone: values.phone,
+            referral_code: referralInput.current?.value.trim() ?? "",
+          },
+        },
       });
-      if (error) {
-        setError(error.message);
-        setSubmitting(false);
-      } else {
-        setSuccess("Account created. Check your email if confirmation is enabled.");
-        setSubmitting(false);
+      if (error) throw error;
+      if (data.session) {
+        router.replace("/dashboard");
+        router.refresh();
+        return;
       }
+      setRegisteredEmail(email);
+      setResendMessage("");
+      setResendError("");
+      setConfirmationOpen(true);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to create your account. Please try again.");
+    } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    const supabase = createClient();
+    if (!supabase) {
+      setResendError("Supabase is not configured. Please try again later.");
+      return;
+    }
+    setResending(true);
+    setResendError("");
+    setResendMessage("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: registeredEmail,
+        options: { emailRedirectTo: authCallbackUrl("/dashboard") },
+      });
+      if (error) throw error;
+      setResendMessage("If this address can receive a confirmation email, a new link is on its way.");
+    } catch (error) {
+      console.error("[Register] Failed to resend confirmation email", error);
+      setResendError(error instanceof Error ? error.message : "Could not resend the confirmation email.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -92,7 +135,6 @@ export default function RegisterPage() {
           </div>
           <form onSubmit={handleSubmit} className="mt-6">
             {error && <p role="alert" className="mb-4 rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm font-bold text-red-300">{error}</p>}
-            {success && <p role="status" className="mb-4 rounded-xl border border-[#14E5A5]/20 bg-[#14E5A5]/10 px-4 py-3 text-sm font-bold text-[#5df0c0]">{success}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               <div><label htmlFor="register-name" className="mb-2 block text-xs font-bold text-slate-300">Full name</label><Input id="register-name" required autoComplete="name" value={values.name} onChange={(event) => update("name", event.target.value)} placeholder="Your full name" className="h-11 border-[#1E4A7A] bg-[#07172f] text-white" /></div>
               <div><label htmlFor="register-username" className="mb-2 block text-xs font-bold text-slate-300">Username</label><Input id="register-username" required autoComplete="username" value={values.username} onChange={(event) => update("username", event.target.value)} placeholder="Choose a username" className="h-11 border-[#1E4A7A] bg-[#07172f] text-white" /></div>
@@ -109,6 +151,32 @@ export default function RegisterPage() {
           <p className="mt-5 border-t border-[#1E4A7A]/60 pt-5 text-center text-sm text-slate-400">Already have an account? <Link href="/login" className="font-black text-[#14E5A5] hover:text-[#5df0c0]">Sign in</Link></p>
         </section>
       </div>
+      <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+        <DialogContent className="border-[#1E4A7A] bg-[#0B1E3F] text-white sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-2 grid h-12 w-12 place-items-center rounded-2xl bg-[#14E5A5]/10 text-[#14E5A5]">
+              <MailCheck size={24} />
+            </div>
+            <DialogTitle className="text-xl font-black">Check your email</DialogTitle>
+            <DialogDescription className="text-slate-300">
+              We sent an account confirmation link to <strong className="text-white">{registeredEmail}</strong>. Open your inbox and click the confirmation button to verify your email and continue to your REDPAY dashboard.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm text-slate-300">
+            <p>Check your Inbox, and look in Spam or Junk if you do not see the message.</p>
+            {resendMessage && <p role="status" className="rounded-lg border border-[#14E5A5]/20 bg-[#14E5A5]/10 p-3 text-[#5df0c0]">{resendMessage}</p>}
+            {resendError && <p role="alert" className="rounded-lg border border-red-400/20 bg-red-400/10 p-3 text-red-200">{resendError}</p>}
+            <div className="grid gap-2 pt-1 sm:grid-cols-2">
+              <Button type="button" variant="outline" onClick={() => router.push("/login")} className="border-[#1E4A7A] text-white hover:bg-white/10">
+                Back to Sign In
+              </Button>
+              <Button type="button" onClick={() => void resendConfirmation()} disabled={resending} className="bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]">
+                {resending ? "Sending…" : "Resend confirmation"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

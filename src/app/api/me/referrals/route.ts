@@ -6,7 +6,24 @@ type ReferralReward = {
   referral_id: string;
   reward_amount: number | string;
   status: string;
+  reward_type: string;
+  wallet_transaction_id: string | null;
 };
+
+type ReferralRecord = {
+  id: string;
+  referrer_id: string;
+  referred_user_id: string;
+  status: string;
+  registered_at: string;
+  qualified_at: string | null;
+};
+
+type RewardSummary = {
+  amount: number;
+  status: string;
+  wallet_transaction_id: string | null;
+} | null;
 
 export async function GET() {
   const supabase = await createServerSupabase();
@@ -23,15 +40,16 @@ export async function GET() {
 
   const [profileResult, referralsResult, settingsResult] = await Promise.all([
     supabase.from("profiles").select("referral_code").eq("id", user.id).maybeSingle(),
-    supabase
+    service
       .from("referrals")
-      .select("id,referred_user_id,status,registered_at,qualified_at,created_at")
-      .eq("referrer_id", user.id)
+      .select("id,referrer_id,referred_user_id,status,registered_at,qualified_at,created_at")
+      .or(`referrer_id.eq.${user.id},referred_user_id.eq.${user.id}`)
       .order("created_at", { ascending: false }),
     service
       .from("app_settings")
-      .select("setting_value")
-      .eq("setting_key", "general")
+      .select("value,setting_value")
+      .or("key.eq.general,setting_key.eq.general")
+      .limit(1)
       .maybeSingle(),
   ]);
 
@@ -43,24 +61,23 @@ export async function GET() {
     return NextResponse.json({ error: "Could not load referral records" }, { status: 500 });
   }
 
-  const referrals = referralsResult.data ?? [];
+  const referrals = (referralsResult.data ?? []) as ReferralRecord[];
 
   let rewards: ReferralReward[] = [];
-  let referredUsers = new Map<string, { full_name: string | null; username: string | null }>();
+  let otherUsers = new Map<string, { full_name: string | null; username: string | null }>();
 
   if (referrals.length) {
     const referralIds = referrals.map((referral) => referral.id);
-    const referredUserIds = [...new Set(referrals
-      .map((referral) => referral.referred_user_id)
-      .filter((id): id is string => Boolean(id)))];
-    const [rewardsResult, referredUsersResult] = await Promise.all([
+    const otherUserIds = [...new Set(referrals.map((referral) =>
+      referral.referrer_id === user.id ? referral.referred_user_id : referral.referrer_id
+    ))];
+    const [rewardsResult, otherUsersResult] = await Promise.all([
       service
         .from("referral_rewards")
-        .select("referral_id,reward_amount,status")
-        .eq("referrer_id", user.id)
+        .select("referral_id,reward_amount,status,reward_type,wallet_transaction_id")
         .in("referral_id", referralIds),
-      referredUserIds.length
-        ? service.from("profiles").select("id,full_name,username").in("id", referredUserIds)
+      otherUserIds.length
+        ? service.from("profiles").select("id,full_name,username").in("id", otherUserIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -68,16 +85,16 @@ export async function GET() {
       logSupabaseError("GET /api/me/referrals referral_rewards", rewardsResult.error);
       return NextResponse.json({ error: "Could not load referral rewards" }, { status: 500 });
     }
-    if (referredUsersResult.error) {
-      logSupabaseError("GET /api/me/referrals referred profiles", referredUsersResult.error);
-      return NextResponse.json({ error: "Could not load referred user details" }, { status: 500 });
+    if (otherUsersResult.error) {
+      logSupabaseError("GET /api/me/referrals related profiles", otherUsersResult.error);
+      return NextResponse.json({ error: "Could not load referral member details" }, { status: 500 });
     }
 
     rewards = (rewardsResult.data ?? []) as ReferralReward[];
-    referredUsers = new Map(
-      (referredUsersResult.data ?? []).map((referredUser) => [
-        referredUser.id,
-        { full_name: referredUser.full_name, username: referredUser.username },
+    otherUsers = new Map(
+      (otherUsersResult.data ?? []).map((otherUser) => [
+        otherUser.id,
+        { full_name: otherUser.full_name, username: otherUser.username },
       ])
     );
   }
@@ -91,58 +108,71 @@ export async function GET() {
 
   const formattedReferrals = referrals.map((referral) => {
     const referralRewards = rewardsByReferral.get(referral.id) ?? [];
-    const rewardStatuses = referralRewards.map((reward) => reward.status.toLowerCase());
-    const rewardStatus = rewardStatuses.includes("pending")
-      ? "pending"
-      : rewardStatuses.includes("approved")
-        ? "approved"
-        : rewardStatuses.includes("credited")
-          ? "credited"
-          : rewardStatuses[0] ?? "not_issued";
+    const role = referral.referrer_id === user.id ? "referrer" : "referred";
+    const summaryFor = (rewardType: string): RewardSummary => {
+      const reward = referralRewards.find((item) => item.reward_type === rewardType);
+      return reward
+        ? {
+            amount: Number(reward.reward_amount),
+            status: reward.status.toLowerCase(),
+            wallet_transaction_id: reward.wallet_transaction_id,
+          }
+        : null;
+    };
+    const referrerReward = summaryFor("referral_bonus");
+    const referredReward = summaryFor("registration_bonus");
+    const ownReward = role === "referrer" ? referrerReward : referredReward;
+    const otherUserId = role === "referrer" ? referral.referred_user_id : referral.referrer_id;
 
     return {
       id: referral.id,
+      role,
       status: referral.status,
       registered_at: referral.registered_at,
       qualified_at: referral.qualified_at,
-      referred_user: referredUsers.get(referral.referred_user_id) ?? null,
-      reward_status: rewardStatus,
-      reward: referralRewards.length
-        ? referralRewards.reduce((total, reward) => total + Number(reward.reward_amount), 0)
-        : null,
+      other_user: otherUsers.get(otherUserId) ?? null,
+      own_reward: ownReward,
+      referrer_reward: referrerReward,
+      referred_reward: referredReward,
     };
   });
 
-  const qualifiedStatuses = new Set(["qualified", "rewarded"]);
-  const pendingStatuses = new Set(["pending", "registered"]);
-  const approvedRewards = rewards.filter((reward) => ["approved", "credited"].includes(reward.status.toLowerCase()));
-  const settings = settingsResult.data?.setting_value;
-  const settingsObject = settings && typeof settings === "object" && !Array.isArray(settings)
-    ? settings as { referralReward?: number | string }
-    : null;
-  const rewardValue = settingsObject?.referralReward;
-  const parsedReward = rewardValue == null ? Number.NaN : Number(rewardValue);
-  const rewardPerReferral = Number.isFinite(parsedReward) && parsedReward >= 0 ? parsedReward : null;
-  const settingsError = settingsResult.error
-    ? "Referral reward settings are temporarily unavailable."
-    : rewardPerReferral === null
-      ? "A referral reward amount has not been configured."
-      : null;
+  const outgoingReferrals = referrals.filter((referral) => referral.referrer_id === user.id);
+  const ownCreditedRewards = formattedReferrals
+    .map((referral) => referral.own_reward)
+    .filter((reward): reward is NonNullable<RewardSummary> => reward?.status === "credited");
+  const storedSettings = {
+    ...asSettingsObject(settingsResult.data?.setting_value),
+    ...asSettingsObject(settingsResult.data?.value),
+  };
+  const referralBonusReferrer = readBonusAmount(storedSettings.referralBonusReferrer ?? storedSettings.referralReward);
+  const referralBonusReferred = readBonusAmount(storedSettings.referralBonusReferred ?? storedSettings.referralReward);
 
   return NextResponse.json({
     referralCode: profileResult.data?.referral_code ?? null,
     referrals: formattedReferrals,
-    totalCount: referrals.length,
-    pendingCount: referrals.filter((referral) => pendingStatuses.has(referral.status.toLowerCase())).length,
-    qualifiedCount: referrals.filter((referral) =>
-      referral.qualified_at !== null || qualifiedStatuses.has(referral.status.toLowerCase())
-    ).length,
-    successfulCount: referrals.filter((referral) =>
-      referral.qualified_at !== null || qualifiedStatuses.has(referral.status.toLowerCase())
-    ).length,
-    approvedRewardCount: approvedRewards.length,
-    earnings: approvedRewards.reduce((total, reward) => total + Number(reward.reward_amount), 0),
-    rewardPerReferral,
-    settingsError,
+    totalCount: outgoingReferrals.length,
+    registeredCount: outgoingReferrals.filter((referral) => referral.status.toLowerCase() !== "rejected").length,
+    rewardedCount: outgoingReferrals.filter((referral) => referral.status.toLowerCase() === "rewarded").length,
+    creditedRewardCount: ownCreditedRewards.length,
+    earnings: ownCreditedRewards.reduce((total, reward) => total + reward.amount, 0),
+    referralBonusReferrer,
+    referralBonusReferred,
+    settingsError: settingsResult.error ? "Referral bonus settings are temporarily unavailable." : null,
   });
+}
+
+function asSettingsObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function readBonusAmount(value: unknown): number {
+  if (value == null || (typeof value === "string" && value.trim() === "")) {
+    return 12000;
+  }
+
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount >= 0 ? amount : 12000;
 }

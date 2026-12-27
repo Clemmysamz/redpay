@@ -17,7 +17,6 @@ import {
   UserRound,
   WalletCards,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
@@ -163,11 +162,7 @@ export default function DashboardPage() {
         </Link>
       </section>
       <section className="grid gap-4">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-[20px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white"
-        >
+        <div className="overflow-hidden rounded-[20px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
               Total earnings
@@ -198,7 +193,7 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
       <section className="rounded-xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">

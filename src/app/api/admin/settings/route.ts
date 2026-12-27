@@ -34,14 +34,11 @@ export async function GET() {
     );
   }
 
-  const stored = data?.value ?? data?.setting_value;
-
-  const settings =
-    stored &&
-    typeof stored === "object" &&
-    !Array.isArray(stored)
-      ? { ...DEFAULT_GENERAL_SETTINGS, ...stored }
-      : DEFAULT_GENERAL_SETTINGS;
+  const settings = {
+    ...DEFAULT_GENERAL_SETTINGS,
+    ...asSettingsObject(data?.setting_value),
+    ...asSettingsObject(data?.value),
+  };
 
   return NextResponse.json({ settings });
 }
@@ -82,20 +79,23 @@ export async function PUT(request: NextRequest) {
 
   if (existingError) {
     logSupabaseError("PUT /api/admin/settings read existing app_settings", existingError);
-    return NextResponse.json({ error: "Could not preserve existing Tap & Earn settings" }, { status: 500 });
+    return NextResponse.json({ error: "Could not preserve existing settings" }, { status: 500 });
   }
 
-  const existing = existingData?.value ?? existingData?.setting_value;
-  const currentSettings = existing && typeof existing === "object" && !Array.isArray(existing)
-    ? existing as Record<string, unknown>
-    : {};
+  const currentSettings = {
+    ...asSettingsObject(existingData?.setting_value),
+    ...asSettingsObject(existingData?.value),
+  };
 
-  const settings: GeneralSettings = {
+  const settings: GeneralSettings & Record<string, unknown> = {
+    ...currentSettings,
     platformName: body.platformName.trim(),
     supportEmail: body.supportEmail.trim(),
     supportWhatsappLink: body.supportWhatsappLink.trim(),
     supportTelegramLink: body.supportTelegramLink.trim(),
     referralReward: body.referralReward,
+    referralBonusReferrer: body.referralBonusReferrer,
+    referralBonusReferred: body.referralBonusReferred,
     withdrawalFeePercent: body.withdrawalFeePercent,
     minimumWithdrawal: body.minimumWithdrawal,
     processingTime: body.processingTime.trim(),
@@ -172,6 +172,9 @@ function isGeneralSettings(
     Number.isFinite(settings.referralReward) &&
     settings.referralReward >= 0 &&
 
+    isValidBonusAmount(settings.referralBonusReferrer) &&
+    isValidBonusAmount(settings.referralBonusReferred) &&
+
     typeof settings.withdrawalFeePercent === "number" &&
     Number.isFinite(settings.withdrawalFeePercent) &&
     settings.withdrawalFeePercent >= 0 &&
@@ -209,6 +212,22 @@ function isGeneralSettings(
     settings.tapEarnDailyLimit >= 1 &&
     settings.tapEarnDailyLimit <= 1000
   );
+}
+
+function isValidBonusAmount(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 999_999_999_999.99 &&
+    Number(value.toFixed(2)) === value
+  );
+}
+
+function asSettingsObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
 }
 
 function isAllowedSupportLink(value: string, allowedHosts: string[]) {

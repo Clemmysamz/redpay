@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 type PaymentAccount = { account_name: string; bank_name: string; account_number: string; payment_purpose: string };
 type Product = { id: string; name: string; price: number | null; validity: string | null; uses: number; description: string | null };
-type UserKey = { id: string; code: string; status: string; valid_until: string | null; created_at: string; uses_total: number; uses_remaining: number };
+type UserKey = { id: string; code: string; status: string; valid_until: string | null; created_at: string; product_id: string; product_name?: string; uses_total: number; uses_remaining: number };
 type Payment = { id: string; category: string; amount: number; payment_reference: string; status: string; metadata: { catalogItemName?: string } | null; created_at: string };
 
 export default function KeysPage() {
@@ -146,7 +146,7 @@ export default function KeysPage() {
                   </Button>
                 </div>
                 <p className="mt-2 text-xs capitalize text-slate-400">
-                  {key.status} · {key.valid_until ? `Valid until ${new Date(key.valid_until).toLocaleDateString()}` : "No expiry date"} · {key.uses_remaining} of {key.uses_total} uses remaining
+                  {key.product_name ?? "Access key"} · {key.status} · {key.valid_until ? `Valid until ${new Date(key.valid_until).toLocaleDateString()}` : "No expiry date"} · {key.uses_remaining} of {key.uses_total} uses remaining
                 </p>
               </article>
             ))}
@@ -165,6 +165,7 @@ export default function KeysPage() {
               <h2 className="mt-4 font-black text-white">{product.name}</h2>
               <p className="mt-2 text-2xl font-black text-white">{product.price !== null ? `₦${Number(product.price).toLocaleString("en-NG")}` : "Price not configured"}</p>
               <p className="mt-1 text-xs text-slate-400">Valid for {product.validity || "Not specified"}</p>
+              <p className="mt-1 text-xs text-slate-400">{product.uses} permitted withdrawal {product.uses === 1 ? "use" : "uses"}</p>
               {product.description && <p className="mt-2 text-xs text-slate-400">{product.description}</p>}
               <Button disabled={product.price === null} onClick={() => chooseProduct(product)} className="mt-5 h-11 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]">
                 Select key

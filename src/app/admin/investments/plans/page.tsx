@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Save, ToggleLeft, ToggleRight } from "lucide-react";
+import { Pencil, Plus, Save, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -158,6 +158,34 @@ export default function AdminInvestmentPlansPage() {
     }
   }
 
+  async function deletePlan(plan: InvestmentPlan) {
+    if (!client || !window.confirm(`Delete "${plan.name}" from the user investment plans? Existing investment records will be kept.`)) return;
+    setBusyId(plan.id);
+    try {
+      const { data: userData, error: userError } = await client.auth.getUser();
+      if (userError) throw userError;
+      if (!userData.user) throw new Error("Sign in again before managing plans.");
+      const { data, error: updateError } = await client
+        .from("investment_plans")
+        .update({ is_active: false, updated_by: userData.user.id })
+        .eq("id", plan.id)
+        .select("*")
+        .single();
+      if (updateError) throw updateError;
+      setPlans((current) => current.map((item) => item.id === plan.id ? data as InvestmentPlan : item));
+      if (editingId === plan.id) {
+        setEditingId(null);
+        setForm(emptyForm);
+      }
+      toast.success("Investment plan deleted from the user catalog. Existing records were kept.");
+    } catch (deleteError) {
+      console.error("[Admin investment plans] Failed to delete plan", deleteError);
+      toast.error(deleteError instanceof Error ? deleteError.message : "Could not delete investment plan.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (!client) return <p role="alert" className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm font-bold text-red-200">Supabase is not configured for this application.</p>;
 
   return (
@@ -197,6 +225,7 @@ export default function AdminInvestmentPlansPage() {
             </div>
             <Button size="sm" variant="outline" onClick={() => editPlan(plan)}><Pencil size={14} className="mr-1.5" />Edit</Button>
             <Button size="sm" variant="outline" onClick={() => void toggleActive(plan)} disabled={busyId === plan.id}>{plan.is_active ? <ToggleLeft size={15} className="mr-1.5" /> : <ToggleRight size={15} className="mr-1.5" />}{plan.is_active ? "Pause" : "Activate"}</Button>
+            <Button size="sm" variant="destructive" onClick={() => void deletePlan(plan)} disabled={busyId === plan.id}><Trash2 size={14} className="mr-1.5" />Delete plan</Button>
           </article>
         )) : <p className="rounded-2xl border border-dashed border-[#1E4A7A]/60 p-7 text-center text-sm text-slate-400">No investment plans created yet.</p>}
       </section>

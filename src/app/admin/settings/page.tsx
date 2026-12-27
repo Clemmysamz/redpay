@@ -24,6 +24,8 @@ type GeneralSettingsDraft = {
   supportWhatsappLink: string;
   supportTelegramLink: string;
   referralReward: string;
+  referralBonusReferrer: string;
+  referralBonusReferred: string;
   withdrawalFeePercent: string;
   minimumWithdrawal: string;
   processingTime: string;
@@ -48,6 +50,8 @@ function toDraft(settings: GeneralSettings): GeneralSettingsDraft {
     supportWhatsappLink: settings.supportWhatsappLink,
     supportTelegramLink: settings.supportTelegramLink,
     referralReward: String(settings.referralReward),
+    referralBonusReferrer: String(settings.referralBonusReferrer),
+    referralBonusReferred: String(settings.referralBonusReferred),
     withdrawalFeePercent: String(settings.withdrawalFeePercent),
     minimumWithdrawal: String(settings.minimumWithdrawal),
     processingTime: settings.processingTime,
@@ -151,12 +155,31 @@ export default function AdminSettings() {
   }
 
   async function saveSettings() {
+    const referralBonusReferrer = Number(settings.referralBonusReferrer);
+    const referralBonusReferred = Number(settings.referralBonusReferred);
+    const validBonusAmount = (raw: string, amount: number) =>
+      raw.trim().length > 0 &&
+      Number.isFinite(amount) &&
+      amount >= 0 &&
+      amount <= 999_999_999_999.99 &&
+      Number(amount.toFixed(2)) === amount;
+
+    if (
+      !validBonusAmount(settings.referralBonusReferrer, referralBonusReferrer) ||
+      !validBonusAmount(settings.referralBonusReferred, referralBonusReferred)
+    ) {
+      toast.error("Enter valid non-negative NGN amounts for both referral bonuses");
+      return;
+    }
+
     const payload: GeneralSettings = {
       platformName: settings.platformName,
       supportEmail: settings.supportEmail,
       supportWhatsappLink: settings.supportWhatsappLink,
       supportTelegramLink: settings.supportTelegramLink,
       referralReward: Number(settings.referralReward),
+      referralBonusReferrer,
+      referralBonusReferred,
       withdrawalFeePercent: Number(settings.withdrawalFeePercent),
       minimumWithdrawal: Number(settings.minimumWithdrawal),
       processingTime: settings.processingTime,
@@ -248,10 +271,6 @@ export default function AdminSettings() {
             <Input id="support-email" type="email" value={settings.supportEmail} onChange={(event) => updateSetting("supportEmail", event.target.value)} />
           </div>
           <div>
-            <Label htmlFor="referral-reward">Referral reward</Label>
-            <Input id="referral-reward" type="number" min="0" value={settings.referralReward} onChange={(event) => updateSetting("referralReward", event.target.value)} />
-          </div>
-          <div>
             <Label htmlFor="withdrawal-fee">Withdrawal fee %</Label>
             <Input id="withdrawal-fee" type="number" min="0" max="100" step="0.01" value={settings.withdrawalFeePercent} onChange={(event) => updateSetting("withdrawalFeePercent", event.target.value)} />
           </div>
@@ -262,6 +281,49 @@ export default function AdminSettings() {
           <div>
             <Label htmlFor="processing-time">Processing time</Label>
             <Input id="processing-time" value={settings.processingTime} onChange={(event) => updateSetting("processingTime", event.target.value)} />
+          </div>
+        </div>
+        <div className="mt-6 border-t border-slate-200 pt-5">
+          <h3 className="font-black text-[#132238]">Referral Bonus Settings</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500">
+            Both bonuses are automatically credited to earned balance after a valid referral signup. They do not change promotional balance.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="referrer-bonus">Referrer&apos;s Bonus (NGN)</Label>
+              <Input
+                id="referrer-bonus"
+                type="number"
+                min="0"
+                step="0.01"
+                value={settings.referralBonusReferrer}
+                onChange={(event) => updateSetting("referralBonusReferrer", event.target.value)}
+              />
+              <p className="mt-1 text-xs text-slate-500">Paid to the existing user who invited someone.</p>
+            </div>
+            <div>
+              <Label htmlFor="referred-bonus">New User&apos;s Registration Bonus (NGN)</Label>
+              <Input
+                id="referred-bonus"
+                type="number"
+                min="0"
+                step="0.01"
+                value={settings.referralBonusReferred}
+                onChange={(event) => updateSetting("referralBonusReferred", event.target.value)}
+              />
+              <p className="mt-1 text-xs text-slate-500">Paid to the new user who registered with a referral code.</p>
+            </div>
+            <div>
+              <Label htmlFor="referral-reward">Legacy referral reward (compatibility)</Label>
+              <Input
+                id="referral-reward"
+                type="number"
+                min="0"
+                value={settings.referralReward}
+                onChange={(event) => updateSetting("referralReward", event.target.value)}
+              />
+              <p className="mt-1 text-xs text-slate-500">Retained for older referral flows; new signup bonuses use the two amounts above.</p>
+            </div>
           </div>
         </div>
         <div className="mt-6 border-t border-slate-200 pt-5">

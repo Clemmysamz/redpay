@@ -40,6 +40,7 @@ export default function AdminInvestmentOrdersPage() {
     const { data, error: loadError } = await client
       .from("investment_orders")
       .select("*")
+      .neq("status", "awaiting_payment")
       .order("created_at", { ascending: false });
     if (loadError) {
       console.error("[Admin investment orders] Failed to load orders", loadError);
@@ -169,7 +170,6 @@ export default function AdminInvestmentOrdersPage() {
           <label className="flex items-center gap-2 text-sm text-slate-400">Filter
             <select value={filter} onChange={(event) => setFilter(event.target.value)} className="rounded-lg border border-[#1E4A7A]/60 bg-[#04142E] px-3 py-2 text-sm text-white">
               <option value="all">All statuses</option>
-              <option value="awaiting_payment">Awaiting payment</option>
               <option value="payment_submitted">Awaiting review</option>
               <option value="active">Active</option>
               <option value="rejected">Rejected</option>
