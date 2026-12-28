@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import PaymentWarningDialog from "@/components/PaymentWarningDialog";
 
 type PaymentAccount = { account_name: string; bank_name: string; account_number: string; payment_purpose: string };
 type Product = { id: string; name: string; price: number | null; validity: string | null; uses: number; description: string | null };
@@ -16,6 +17,8 @@ type Payment = { id: string; category: string; amount: number; payment_reference
 
 export default function KeysPage() {
   const [selected, setSelected] = useState<Product | null>(null);
+  const [pendingProduct, setPendingProduct] = useState<Product | null>(null);
+  const [paymentWarningOpen, setPaymentWarningOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
@@ -76,7 +79,15 @@ export default function KeysPage() {
     setReference("");
     setFile(null);
     setSubmitted(false);
-    setSelected(product);
+    setPendingProduct(product);
+    setPaymentWarningOpen(true);
+  }
+
+  function continueToProductPayment() {
+    if (!pendingProduct) return;
+    setSelected(pendingProduct);
+    setPendingProduct(null);
+    setPaymentWarningOpen(false);
   }
 
   async function copyKey(code: string) {
@@ -122,6 +133,14 @@ export default function KeysPage() {
 
   return (
     <div className="space-y-6">
+      <PaymentWarningDialog
+        open={paymentWarningOpen}
+        onOpenChange={(open) => {
+          setPaymentWarningOpen(open);
+          if (!open) setPendingProduct(null);
+        }}
+        onContinue={continueToProductPayment}
+      />
       <section>
         <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Access products</p>
         <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Choose a Digital Key</h1>

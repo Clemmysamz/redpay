@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import PaymentWarningDialog from "@/components/PaymentWarningDialog";
 
 type FeeAccount = { account_name:string; bank_name:string; account_number:string; payment_purpose:string };
 type Withdrawal = { id:string; reference:string|null; requested_amount:number|string; fee:number|string; net_payout:number|string|null; status:string; created_at:string };
@@ -16,6 +17,7 @@ type WithdrawalRequest = { id: string; reference?: string | null };
 export default function WithdrawPage() {
   const stepLabels = ["Key", "Membership", "Bank", "Review"];
   const [step, setStep] = useState(1);
+  const [paymentWarningOpen, setPaymentWarningOpen] = useState(false);
   const [key, setKey] = useState("");
   const [keyStatus, setKeyStatus] = useState("");
   const [keyValid, setKeyValid] = useState(false);
@@ -263,6 +265,14 @@ export default function WithdrawPage() {
 
   return (
     <div className="space-y-5">
+      <PaymentWarningDialog
+        open={paymentWarningOpen}
+        onOpenChange={setPaymentWarningOpen}
+        onContinue={() => {
+          setStep(4);
+          setPaymentWarningOpen(false);
+        }}
+      />
       <section className="relative overflow-hidden rounded-3xl border border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] via-[#0B1E3F] to-[#07172f] p-4 sm:p-6">
         <div
           aria-hidden="true"
@@ -693,7 +703,7 @@ export default function WithdrawPage() {
                     !accountName.trim() ||
                     accountNumber.length !== 10
                   }
-                  onClick={() => setStep(4)}
+                  onClick={() => setPaymentWarningOpen(true)}
                   className="h-10 flex-1 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
                 >
                   Continue to review

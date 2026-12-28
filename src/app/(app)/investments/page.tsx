@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { formatNgn, validInvestmentPlan, type InvestmentOrder, type InvestmentPlan } from "@/lib/redpay-feature-types";
 import { toast } from "sonner";
+import PaymentWarningDialog from "@/components/PaymentWarningDialog";
 
 type PaymentAccount = { account_name: string; bank_name: string; account_number: string; payment_purpose: string };
 const PROOF_BUCKET = "investment-proofs";
@@ -46,6 +47,8 @@ export default function InvestmentsPage() {
   const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<InvestmentOrder | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [pendingPaymentOrder, setPendingPaymentOrder] = useState<InvestmentOrder | null>(null);
+  const [paymentWarningOpen, setPaymentWarningOpen] = useState(false);
   const [reference, setReference] = useState("");
   const [proof, setProof] = useState<File | null>(null);
   const [uploadedProofPath, setUploadedProofPath] = useState<string | null>(null);
@@ -202,6 +205,17 @@ export default function InvestmentsPage() {
     setSignedProofUrl(data.signedUrl);
   }
 
+  function continueToInvestmentPayment() {
+    if (!pendingPaymentOrder) return;
+    setSelectedOrder(pendingPaymentOrder);
+    setSelectedOrderId(pendingPaymentOrder.id);
+    setReference("");
+    setProof(null);
+    setUploadedProofPath(null);
+    setPendingPaymentOrder(null);
+    setPaymentWarningOpen(false);
+  }
+
   const availablePlans = plans.filter(validInvestmentPlan);
   const pendingOrders = orders.filter((order) => order.status === "awaiting_payment");
 
@@ -209,6 +223,14 @@ export default function InvestmentsPage() {
 
   return (
     <div className="space-y-6">
+      <PaymentWarningDialog
+        open={paymentWarningOpen}
+        onOpenChange={(open) => {
+          setPaymentWarningOpen(open);
+          if (!open) setPendingPaymentOrder(null);
+        }}
+        onContinue={continueToInvestmentPayment}
+      />
       <header>
         <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">Grow with NnexoraPay</p>
         <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Investment plans</h1>
@@ -265,7 +287,7 @@ export default function InvestmentsPage() {
               <div><p className="text-[10px] font-bold uppercase text-slate-500">Matures</p><p className="mt-1 text-sm font-black text-white">{order.matures_at ? new Date(order.matures_at).toLocaleDateString() : "After approval"}</p></div>
             </div>
             {order.status === "awaiting_payment" && (
-              <Button size="sm" onClick={() => { setSelectedOrder(order); setSelectedOrderId(order.id); setReference(""); setProof(null); setUploadedProofPath(null); }} className="mt-4 bg-[#14E5A5] font-black text-[#020B1A]"><Upload size={14} className="mr-2" />Submit payment proof</Button>
+              <Button size="sm" onClick={() => { setPendingPaymentOrder(order); setPaymentWarningOpen(true); }} className="mt-4 bg-[#14E5A5] font-black text-[#020B1A]"><Upload size={14} className="mr-2" />Submit payment proof</Button>
             )}
             {order.status === "payment_submitted" && order.payment_proof_path && <Button size="sm" variant="outline" onClick={() => void openProof(order)} className="mt-4"><ArrowDownToLine size={14} className="mr-2" />View submitted proof</Button>}
             {order.status === "active" && order.starts_at && <p className="mt-4 flex items-center gap-2 text-xs text-[#14E5A5]"><CircleCheck size={15} />Active since {new Date(order.starts_at).toLocaleDateString()}</p>}

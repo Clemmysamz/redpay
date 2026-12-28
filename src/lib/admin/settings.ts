@@ -6,6 +6,7 @@ export type GeneralSettings = {
   referralReward: number;
   referralBonusReferrer: number;
   referralBonusReferred: number;
+  promotionalWelcomeBalance: number;
   withdrawalFeePercent: number;
   minimumWithdrawal: number;
   processingTime: string;
@@ -24,6 +25,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   referralReward: 5200,
   referralBonusReferrer: 12000,
   referralBonusReferred: 12000,
+  promotionalWelcomeBalance: 50000,
   withdrawalFeePercent: 10,
   minimumWithdrawal: 1000,
   processingTime: "1-2 business days",

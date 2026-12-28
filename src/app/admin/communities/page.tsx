@@ -22,7 +22,6 @@ type CommunityForm = {
   description: string;
   platform: Platform;
   join_url: string;
-  image_url: string;
   is_published: boolean;
   sort_order: string;
 };
@@ -33,7 +32,6 @@ const emptyForm: CommunityForm = {
   description: "",
   platform: "whatsapp",
   join_url: "",
-  image_url: "",
   is_published: false,
   sort_order: "0",
 };
@@ -58,6 +56,9 @@ function createSlug(value: string) {
 export default function AdminCommunitiesPage() {
   const [communities, setCommunities] = useState<Community[]>([]);
   const [form, setForm] = useState<CommunityForm>(emptyForm);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(null);
+  const [imageInputKey, setImageInputKey] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -110,18 +111,23 @@ export default function AdminCommunitiesPage() {
 
   function resetForm() {
     setForm(emptyForm);
+    setImageFile(null);
+    setCurrentImageUrl(null);
+    setImageInputKey((key) => key + 1);
     setEditingId(null);
   }
 
   function startEditing(community: Community) {
     setEditingId(community.id);
+    setImageFile(null);
+    setCurrentImageUrl(community.image_url);
+    setImageInputKey((key) => key + 1);
     setForm({
       name: community.name,
       slug: community.slug,
       description: community.description ?? "",
       platform: community.platform,
       join_url: community.join_url ?? "",
-      image_url: community.image_url ?? "",
       is_published: community.is_published,
       sort_order: String(community.sort_order),
     });
@@ -136,20 +142,19 @@ export default function AdminCommunitiesPage() {
     setMessage("");
     setError("");
     try {
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim(),
-        platform: form.platform,
-        join_url: form.join_url.trim(),
-        image_url: form.image_url.trim(),
-        is_published: form.is_published,
-        sort_order: Number(form.sort_order),
-        ...(editingId ? { id: editingId } : { slug: form.slug.trim().toLowerCase() }),
-      };
+      const payload = new FormData();
+      payload.set("name", form.name.trim());
+      payload.set("description", form.description.trim());
+      payload.set("platform", form.platform);
+      payload.set("join_url", form.join_url.trim());
+      payload.set("is_published", String(form.is_published));
+      payload.set("sort_order", form.sort_order);
+      payload.set(editingId ? "id" : "slug", editingId ?? form.slug.trim().toLowerCase());
+      if (imageFile) payload.set("image", imageFile);
+
       const response = await fetch("/api/admin/communities", {
         method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: payload,
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "Could not save community.");
@@ -283,8 +288,27 @@ export default function AdminCommunitiesPage() {
             <Field label="External join link" htmlFor="community-join-url">
               <input id="community-join-url" type="url" value={form.join_url} onChange={(event) => updateForm("join_url", event.target.value)} placeholder="https://chat.whatsapp.com/..." className="w-full rounded-xl border border-[#1E4A7A] bg-[#020B1A] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#14E5A5]" />
             </Field>
-            <Field label="Image URL" htmlFor="community-image-url">
-              <input id="community-image-url" type="url" value={form.image_url} onChange={(event) => updateForm("image_url", event.target.value)} placeholder="https://example.com/community-image.jpg" className="w-full rounded-xl border border-[#1E4A7A] bg-[#020B1A] px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-[#14E5A5]" />
+            <Field label="Community image" htmlFor="community-image">
+              {currentImageUrl && !imageFile && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={currentImageUrl}
+                  alt="Current community"
+                  className="mb-2 h-14 w-14 rounded-lg border border-[#1E4A7A] object-cover"
+                />
+              )}
+              <input
+                key={imageInputKey}
+                id="community-image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => setImageFile(event.target.files?.[0] ?? null)}
+                className="w-full rounded-xl border border-[#1E4A7A] bg-[#020B1A] px-4 py-3 text-sm text-white file:mr-3 file:rounded-lg file:border-0 file:bg-[#14E5A5] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#020B1A]"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">
+                JPEG, PNG, or WebP. Maximum size 5 MB.
+                {imageFile ? ` Selected: ${imageFile.name}` : ""}
+              </p>
             </Field>
           </div>
 

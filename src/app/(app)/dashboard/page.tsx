@@ -10,6 +10,7 @@ import {
   Gift,
   KeyRound,
   Landmark,
+  LoaderCircle,
   Play,
   ShieldCheck,
   Sparkles,
@@ -19,7 +20,15 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import FirstLoginOnboarding from "@/components/FirstLoginOnboarding";
+import TapEarnRewardSummary from "@/components/TapEarnRewardSummary";
+import {
+  formatTapEarnDuration,
+  formatTapEarnMoney,
+  useTapEarnStatus,
+} from "@/hooks/use-tap-earn-status";
+import { toast } from "sonner";
 
 type DashboardData = {
   profile: {
@@ -55,6 +64,15 @@ const formatMoney = (value: number) =>
   `₦${Number(value ?? 0).toLocaleString("en-NG")}`;
 
 export default function DashboardPage() {
+  const {
+    status: tapEarnStatus,
+    loading: tapEarnLoading,
+    error: tapEarnError,
+    setError: setTapEarnError,
+    remainingSeconds: tapEarnRemainingSeconds,
+    loadStatus: loadTapEarnStatus,
+  } = useTapEarnStatus();
+  const [claimingTapEarnReward, setClaimingTapEarnReward] = useState(false);
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
   const [membership, setMembership] = useState<Membership | null>(null);
@@ -100,6 +118,49 @@ export default function DashboardPage() {
       })
       .finally(() => setMembershipLoading(false));
   }, []);
+
+  async function claimTapEarnReward() {
+    setClaimingTapEarnReward(true);
+    setTapEarnError("");
+    try {
+      const response = await fetch("/api/me/tap-earn", { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.error ?? "Could not claim your reward");
+      }
+      toast.success(
+        `Reward claimed: ${formatTapEarnMoney(Number(body.claim?.amount))}`,
+      );
+      await loadTapEarnStatus();
+    } catch (claimError) {
+      const message =
+        claimError instanceof Error
+          ? claimError.message
+          : "Could not claim your reward";
+      setTapEarnError(message);
+      toast.error(message);
+      await loadTapEarnStatus();
+    } finally {
+      setClaimingTapEarnReward(false);
+    }
+  }
+
+  const canClaimTapEarnReward = Boolean(
+    tapEarnStatus?.enabled &&
+    tapEarnStatus.remainingToday > 0 &&
+    tapEarnRemainingSeconds === 0,
+  );
+  const tapEarnClaimLabel = tapEarnLoading
+    ? "Checking reward…"
+    : tapEarnError
+      ? "Status unavailable"
+      : !tapEarnStatus?.enabled
+        ? "Rewards paused"
+        : tapEarnStatus.remainingToday === 0
+          ? "Daily limit reached"
+          : tapEarnRemainingSeconds > 0
+            ? `Ready in ${formatTapEarnDuration(tapEarnRemainingSeconds)}`
+            : "Claim reward";
 
   const name = data?.profile?.full_name || data?.email || "NnexoraPay member";
   const initials = name
@@ -165,8 +226,32 @@ export default function DashboardPage() {
           </Link>
         </div>
       </section>
+
+      <section className="flex items-center justify-between gap-2 rounded-[24px] bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
+            <KeyRound size={15} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-black text-white">
+              Get your Nnexora Key
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Browse available keys and choose one that fits.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/keys"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#14E5A5] px-2.5 py-1.5 text-[10px] font-black text-[#020B1A] transition hover:bg-[#2ff0b6]"
+        >
+          <p className="text-[10px]">get key</p>
+          <ArrowUpRight size={13} />
+        </Link>
+      </section>
+
       <section className="grid gap-4">
-        <div className="overflow-hidden rounded-[20px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white">
+        <div className="overflow-hidden rounded-[30px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
               Total earnings
@@ -199,27 +284,64 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
-      <section className="flex items-center justify-between gap-3 rounded-xl border border-[#14E5A5]/20 bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
-            <KeyRound size={17} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-sm font-black text-white">Get your Nnexora Key</p>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Browse available keys and choose one that fits.
+      <section className="grid gap-2 lg:grid-cols-2">
+        <div className="rounded-[24px] border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-5 sm:p-4">
+          <TapEarnRewardSummary
+            status={tapEarnStatus}
+            loading={tapEarnLoading}
+            remainingSeconds={tapEarnRemainingSeconds}
+          />
+          {tapEarnError && (
+            <p
+              role="alert"
+              className="mt-2 rounded-lg border border-red-400/20 bg-red-400/10 p-2 text-xs font-bold text-red-200"
+            >
+              {tapEarnError}
             </p>
+          )}
+          {/* <p className="mt-3 text-xs text-slate-400">
+            {tapEarnError
+              ? "Tap & Earn status is unavailable."
+              : tapEarnLoading
+              ? "Checking Tap & Earn availability…"
+              : !tapEarnStatus?.enabled
+                ? "Tap & Earn is currently paused."
+                : tapEarnStatus.remainingToday === 0
+                  ? "You have reached today's claim limit."
+                  : tapEarnRemainingSeconds === 0
+                    ? "Your reward is ready to claim."
+                    : "Your next claim will be ready when the timer ends."}
+          </p> */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => void claimTapEarnReward()}
+              disabled={
+                tapEarnLoading ||
+                claimingTapEarnReward ||
+                !canClaimTapEarnReward
+              }
+              className="h-11 w-full rounded-[20px] bg-[#14E5A5] text-sm font-black text-[#020B1A] transition hover:bg-[#2ff0b6] disabled:bg-slate-700 disabled:text-slate-400 sm:w-auto sm:min-w-44"
+            >
+              {claimingTapEarnReward ? (
+                <>
+                  <LoaderCircle size={17} className="mr-2 animate-spin" />
+                  Claiming reward…
+                </>
+              ) : (
+                tapEarnClaimLabel
+              )}
+            </Button>
+            {/* <Link
+              href="/tap-earn"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#14E5A5] hover:text-[#5df0c0]"
+            >
+              View claim history
+              <ChevronRight size={15} />
+            </Link> */}
           </div>
         </div>
-        <Link
-          href="/keys"
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#14E5A5] px-3 py-2 text-xs font-black text-[#020B1A] transition hover:bg-[#2ff0b6]"
-        >
-          View keys
-          <ArrowUpRight size={13} />
-        </Link>
       </section>
-      <section className="rounded-xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4">
+      {/* <section className="rounded-xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
@@ -254,9 +376,25 @@ export default function DashboardPage() {
             {membershipError}
           </p>
         )}
-      </section>
+      </section> */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
+          {
+            label: "Withdraw",
+            detail: "Cash out",
+            href: "/withdraw",
+            icon: Landmark,
+            color: "text-[#818CF8]",
+            bg: "bg-[#6366F1]/10",
+          },
+          {
+            label: "How it works",
+            detail: "Watch updates and guides",
+            href: "/videos",
+            icon: Play,
+            color: "text-[#60A5FA]",
+            bg: "bg-[#2563EB]/10",
+          },
           {
             label: "Tasks",
             detail: "Earn daily",
@@ -266,20 +404,12 @@ export default function DashboardPage() {
             bg: "bg-[#14E5A5]/10",
           },
           {
-            label: "Earn",
-            detail: "Spin & Win + Tap & Earn",
-            href: "/earn",
+            label: "Spin & Win",
+            detail: "Open Spin &amp; Win",
+            href: "/spin",
             icon: Sparkles,
             color: "text-[#14E5A5]",
             bg: "bg-[#14E5A5]/10",
-          },
-          {
-            label: "Video Library",
-            detail: "Watch updates and guides",
-            href: "/videos",
-            icon: Play,
-            color: "text-[#60A5FA]",
-            bg: "bg-[#2563EB]/10",
           },
           {
             label: "Investment Plans",
@@ -313,14 +443,6 @@ export default function DashboardPage() {
           //   color: "text-[#2DD4BF]",
           //   bg: "bg-[#2DD4BF]/10",
           // },
-          {
-            label: "Withdraw",
-            detail: "Cash out",
-            href: "/withdraw",
-            icon: Landmark,
-            color: "text-[#818CF8]",
-            bg: "bg-[#6366F1]/10",
-          },
         ].map((item) => (
           <Link
             key={item.label}

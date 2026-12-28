@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminDatabaseAccess } from "@/lib/supabase/admin";
+import {
+  getAdminApiAccess,
+  getAdminDatabaseAccess,
+} from "@/lib/supabase/admin";
 import { logSupabaseError } from "@/lib/supabase/logging";
 import { writeActivityNotification } from "@/lib/notifications";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET() {
   const access = await getAdminDatabaseAccess();
@@ -69,10 +75,26 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: access.message }, { status: access.status });
   }
 
-  const body = await request.json();
-  if (body.completionId) {
-    const decision = String(body.decision ?? "");
-    const completionId = String(body.completionId);
+  let requestBody: unknown;
+  try {
+    requestBody = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+  if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody)) {
+    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+  const body = requestBody as Record<string, unknown>;
+
+  if (typeof body.completionId === "string" && body.completionId.trim()) {
+    const decision = body.decision;
+    const completionId = body.completionId.trim();
+    if (!UUID_PATTERN.test(completionId)) {
+      return NextResponse.json({ error: "A valid completion id is required" }, { status: 400 });
+    }
+    if (decision !== "approved" && decision !== "rejected") {
+      return NextResponse.json({ error: "Decision must be approved or rejected" }, { status: 400 });
+    }
     const { data: completion, error: completionError } = await access.supabase
       .from("user_task_completions")
       .select("user_id,task_id,reward")
@@ -118,15 +140,64 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ submission: data });
   }
 
-  const id = String(body.id ?? "");
-  const updates: Record<string, unknown> = {};
-  if (typeof body.is_active === "boolean") updates.is_active = body.is_active;
-  if (typeof body.title === "string" && body.title.trim()) updates.title = body.title.trim();
-  if (typeof body.description === "string") updates.description = body.description.trim() || null;
-  if (body.reward !== undefined && Number.isFinite(Number(body.reward)) && Number(body.reward) >= 0) {
-    updates.reward_amount = Number(body.reward);
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json({ error: "A valid task id is required" }, { status: 400 });
   }
-  if (!id || !Object.keys(updates).length) {
+
+  const updates: Record<string, unknown> = {};
+  const hasField = (field: string) => Object.prototype.hasOwnProperty.call(body, field);
+
+  if (hasField("title")) {
+    if (typeof body.title !== "string" || !body.title.trim()) {
+      return NextResponse.json({ error: "Task title cannot be empty" }, { status: 400 });
+    }
+    updates.title = body.title.trim();
+  }
+  if (hasField("description")) {
+    if (typeof body.description !== "string") {
+      return NextResponse.json({ error: "Task description must be text" }, { status: 400 });
+    }
+    updates.description = body.description.trim();
+  }
+  if (hasField("reward_amount") || hasField("reward")) {
+    const rewardValue = hasField("reward_amount") ? body.reward_amount : body.reward;
+    const reward = typeof rewardValue === "number"
+      ? rewardValue
+      : typeof rewardValue === "string" && rewardValue.trim()
+        ? Number(rewardValue)
+        : Number.NaN;
+    if (!Number.isFinite(reward) || reward < 0) {
+      return NextResponse.json({ error: "Reward must be a non-negative number" }, { status: 400 });
+    }
+    updates.reward_amount = reward;
+  }
+  if (hasField("icon")) {
+    if (typeof body.icon !== "string" || !body.icon.trim()) {
+      return NextResponse.json({ error: "Task icon cannot be empty" }, { status: 400 });
+    }
+    updates.icon = body.icon.trim();
+  }
+  if (hasField("task_type")) {
+    if (typeof body.task_type !== "string" || !body.task_type.trim()) {
+      return NextResponse.json({ error: "Task type cannot be empty" }, { status: 400 });
+    }
+    updates.task_type = body.task_type.trim();
+  }
+  if (hasField("daily_limit")) {
+    const dailyLimit = Number(body.daily_limit);
+    if (!Number.isInteger(dailyLimit) || dailyLimit < 1) {
+      return NextResponse.json({ error: "Daily limit must be a positive whole number" }, { status: 400 });
+    }
+    updates.daily_limit = dailyLimit;
+  }
+  if (hasField("is_active")) {
+    if (typeof body.is_active !== "boolean") {
+      return NextResponse.json({ error: "Task active status must be a boolean" }, { status: 400 });
+    }
+    updates.is_active = body.is_active;
+  }
+  if (!Object.keys(updates).length) {
     return NextResponse.json({ error: "A task id and valid changes are required" }, { status: 400 });
   }
 
@@ -140,18 +211,28 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const access = await getAdminDatabaseAccess();
+  const access = await getAdminApiAccess();
   if (!access.authorized) {
     return NextResponse.json({ error: access.message }, { status: access.status });
   }
-  const id = request.nextUrl.searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Task id is required" }, { status: 400 });
-
-  const { data, error } = await access.supabase.from("daily_tasks").update({ is_active: false }).eq("id", id)
-    .select("id,title,description,reward_amount,icon,task_type,is_active,daily_limit,created_at,updated_at").single();
-  if (error) {
-    logSupabaseError("DELETE /api/admin/tasks deactivate daily_tasks", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  const id = request.nextUrl.searchParams.get("id")?.trim() ?? "";
+  if (!UUID_PATTERN.test(id)) {
+    return NextResponse.json({ error: "A valid task id is required" }, { status: 400 });
   }
-  return NextResponse.json({ task: data });
+
+  const { data, error } = await access.service.rpc("admin_delete_daily_task", {
+    p_task_id: id,
+  });
+  if (error) {
+    logSupabaseError("DELETE /api/admin/tasks admin_delete_daily_task", error);
+    if (error.code === "P0002") {
+      return NextResponse.json({ error: "Task not found" }, { status: 404 });
+    }
+    return NextResponse.json(
+      { error: "Could not permanently delete task and its submissions" },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json(data);
 }

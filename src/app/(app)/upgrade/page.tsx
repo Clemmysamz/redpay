@@ -1,19 +1,59 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Clock3, Crown, ShieldCheck, Upload, X } from "lucide-react";
+import {
+  Check,
+  Clock3,
+  Copy,
+  Crown,
+  ShieldCheck,
+  TriangleAlert,
+  Upload,
+  X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import Link from "next/link";
+import PaymentWarningDialog from "@/components/PaymentWarningDialog";
 
-type PaymentAccount = { account_name: string; bank_name: string; account_number: string; payment_purpose: string };
-type Plan = { id: string; plan_code: string; plan_name: string; description: string; price_ngn: number; duration_days: number; benefits: string[]; is_active: boolean; sort_order: number };
-type Payment = { id: string; plan_id: string; amount_ngn: number; payment_reference: string; status: string; admin_note: string | null; created_at: string; plan: { plan_name: string; plan_code: string } | null };
+type PaymentAccount = {
+  account_name: string;
+  bank_name: string;
+  account_number: string;
+  payment_purpose: string;
+};
+type Plan = {
+  id: string;
+  plan_code: string;
+  plan_name: string;
+  description: string;
+  price_ngn: number;
+  duration_days: number;
+  benefits: string[];
+  is_active: boolean;
+  sort_order: number;
+};
+type Payment = {
+  id: string;
+  plan_id: string;
+  amount_ngn: number;
+  payment_reference: string;
+  status: string;
+  admin_note: string | null;
+  created_at: string;
+  plan: { plan_name: string; plan_code: string } | null;
+};
 type CurrentMembership = {
   plan_id: string;
   plan_name: string;
@@ -28,13 +68,16 @@ type CurrentMembership = {
 
 export default function UpgradePage() {
   const [selected, setSelected] = useState<Plan | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<Plan | null>(null);
+  const [paymentWarningOpen, setPaymentWarningOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [accounts, setAccounts] = useState<PaymentAccount[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [payments, setPayments] = useState<Payment[]>([]);
-  const [currentMembership, setCurrentMembership] = useState<CurrentMembership | null>(null);
+  const [currentMembership, setCurrentMembership] =
+    useState<CurrentMembership | null>(null);
   const [membershipLoading, setMembershipLoading] = useState(true);
   const [membershipError, setMembershipError] = useState("");
   const [paymentsLoading, setPaymentsLoading] = useState(true);
@@ -47,42 +90,61 @@ export default function UpgradePage() {
   useEffect(() => {
     let cancelled = false;
 
-    fetch("/api/catalog").then(async (response) => {
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.detail ?? body.error ?? "Could not load membership plans");
-      if (!cancelled) setPlans(body.plans ?? []);
-    }).catch((error: unknown) => {
-      console.error("[Upgrade] Failed to load Supabase plan catalog", error);
-      if (!cancelled) setCatalogError(error instanceof Error ? error.message : "Could not load membership plans");
-    }).finally(() => {
-      if (!cancelled) setPlansLoading(false);
-    });
+    fetch("/api/catalog")
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok)
+          throw new Error(
+            body.detail ?? body.error ?? "Could not load membership plans",
+          );
+        if (!cancelled) setPlans(body.plans ?? []);
+      })
+      .catch((error: unknown) => {
+        console.error("[Upgrade] Failed to load Supabase plan catalog", error);
+        if (!cancelled)
+          setCatalogError(
+            error instanceof Error
+              ? error.message
+              : "Could not load membership plans",
+          );
+      })
+      .finally(() => {
+        if (!cancelled) setPlansLoading(false);
+      });
 
     async function loadMembership() {
       try {
         const response = await fetch("/api/me/membership");
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Could not load current membership");
-        const plan = Array.isArray(body.membership?.plan) ? body.membership.plan[0] : body.membership?.plan;
+        if (!response.ok)
+          throw new Error(body.error ?? "Could not load current membership");
+        const plan = Array.isArray(body.membership?.plan)
+          ? body.membership.plan[0]
+          : body.membership?.plan;
         if (body.membership) {
-          const currentPlan: Plan | null = plan ? {
-            id: plan.id,
-            plan_code: plan.plan_code,
-            plan_name: plan.plan_name,
-            description: plan.description ?? "",
-            price_ngn: Number(plan.price_ngn ?? 0),
-            duration_days: Number(plan.duration_days ?? 0),
-            benefits: Array.isArray(plan.benefits) ? plan.benefits : [],
-            is_active: false,
-            sort_order: -1,
-          } : null;
+          const currentPlan: Plan | null = plan
+            ? {
+                id: plan.id,
+                plan_code: plan.plan_code,
+                plan_name: plan.plan_name,
+                description: plan.description ?? "",
+                price_ngn: Number(plan.price_ngn ?? 0),
+                duration_days: Number(plan.duration_days ?? 0),
+                benefits: Array.isArray(plan.benefits) ? plan.benefits : [],
+                is_active: false,
+                sort_order: -1,
+              }
+            : null;
           if (!cancelled) {
             setCurrentMembership({
               plan_id: body.membership.plan_id,
               plan_name: plan?.plan_name ?? "Current membership",
               price_ngn: Number(plan?.price_ngn ?? 0),
               duration_days: Number(plan?.duration_days ?? 0),
-              amount_paid_ngn: body.membership.amount_paid_ngn == null ? null : Number(body.membership.amount_paid_ngn),
+              amount_paid_ngn:
+                body.membership.amount_paid_ngn == null
+                  ? null
+                  : Number(body.membership.amount_paid_ngn),
               starts_at: body.membership.starts_at ?? null,
               activated_at: body.membership.activated_at ?? null,
               expires_at: body.membership.expires_at ?? null,
@@ -95,8 +157,16 @@ export default function UpgradePage() {
           setMembershipError("");
         }
       } catch (error: unknown) {
-        console.error("[Upgrade] Failed to load Supabase membership status", error);
-        if (!cancelled) setMembershipError(error instanceof Error ? error.message : "Could not load current membership");
+        console.error(
+          "[Upgrade] Failed to load Supabase membership status",
+          error,
+        );
+        if (!cancelled)
+          setMembershipError(
+            error instanceof Error
+              ? error.message
+              : "Could not load current membership",
+          );
       } finally {
         if (!cancelled) setMembershipLoading(false);
       }
@@ -106,14 +176,23 @@ export default function UpgradePage() {
       try {
         const response = await fetch("/api/me/payments");
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Could not load payment status");
+        if (!response.ok)
+          throw new Error(body.error ?? "Could not load payment status");
         if (!cancelled) {
           setPayments(body.payments ?? []);
           setPaymentsError("");
         }
       } catch (error: unknown) {
-        console.error("[Upgrade] Failed to load Supabase payment status", error);
-        if (!cancelled) setPaymentsError(error instanceof Error ? error.message : "Could not load payment status");
+        console.error(
+          "[Upgrade] Failed to load Supabase payment status",
+          error,
+        );
+        if (!cancelled)
+          setPaymentsError(
+            error instanceof Error
+              ? error.message
+              : "Could not load payment status",
+          );
       } finally {
         if (!cancelled) setPaymentsLoading(false);
       }
@@ -131,10 +210,16 @@ export default function UpgradePage() {
       try {
         const response = await fetch("/api/bank-accounts");
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Could not load payment accounts");
+        if (!response.ok)
+          throw new Error(body.error ?? "Could not load payment accounts");
         if (!cancelled) setAccounts(body.accounts ?? []);
       } catch (error) {
-        if (!cancelled) toast.error(error instanceof Error ? error.message : "Could not load payment accounts");
+        if (!cancelled)
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "Could not load payment accounts",
+          );
       }
     }
     void loadAccounts();
@@ -146,15 +231,35 @@ export default function UpgradePage() {
     };
   }, []);
 
-  const displayedPlans = currentMembership?.plan && !plans.some((plan) => plan.id === currentMembership.plan_id)
-    ? [currentMembership.plan, ...plans]
-    : plans;
+  const displayedPlans =
+    currentMembership?.plan &&
+    !plans.some((plan) => plan.id === currentMembership.plan_id)
+      ? [currentMembership.plan, ...plans]
+      : plans;
 
   function choosePlan(plan: Plan) {
     setReference("");
     setFile(null);
     setSubmitted(false);
-    setSelected(plan);
+    setPendingPlan(plan);
+    setPaymentWarningOpen(true);
+  }
+
+  function continueToMembershipPayment() {
+    if (!pendingPlan) return;
+    setSelected(pendingPlan);
+    setPendingPlan(null);
+    setPaymentWarningOpen(false);
+  }
+
+  async function copyAccountNumber(accountNumber: string) {
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      toast.success("Account number copied");
+    } catch (error) {
+      console.error("[Upgrade] Account number copy failed", error);
+      toast.error("Clipboard access is unavailable");
+    }
   }
 
   async function submitProof() {
@@ -171,10 +276,15 @@ export default function UpgradePage() {
     form.set("proof", file);
     setSubmitting(true);
     try {
-      const response = await fetch("/api/payments/create", { method: "POST", body: form });
+      const response = await fetch("/api/payments/create", {
+        method: "POST",
+        body: form,
+      });
       const body = await response.json();
       if (!response.ok) {
-        toast.error(body.detail ?? body.error ?? "Could not submit payment proof");
+        toast.error(
+          body.detail ?? body.error ?? "Could not submit payment proof",
+        );
         return;
       }
       if (body.submission) {
@@ -186,9 +296,15 @@ export default function UpgradePage() {
           status: body.submission.status,
           admin_note: "",
           created_at: body.submission.created_at,
-          plan: { plan_name: selectedPlan.plan_name, plan_code: selectedPlan.plan_code },
+          plan: {
+            plan_name: selectedPlan.plan_name,
+            plan_code: selectedPlan.plan_code,
+          },
         };
-        setPayments((current) => [payment, ...current.filter((item) => item.id !== payment.id)]);
+        setPayments((current) => [
+          payment,
+          ...current.filter((item) => item.id !== payment.id),
+        ]);
         setPaymentsError("");
         setPaymentsLoading(false);
       }
@@ -196,7 +312,11 @@ export default function UpgradePage() {
       setSelected(null);
       toast.success("Payment proof submitted for admin review");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not submit payment proof");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not submit payment proof",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -204,6 +324,14 @@ export default function UpgradePage() {
 
   return (
     <div className="space-y-5">
+      <PaymentWarningDialog
+        open={paymentWarningOpen}
+        onOpenChange={(open) => {
+          setPaymentWarningOpen(open);
+          if (!open) setPendingPlan(null);
+        }}
+        onContinue={continueToMembershipPayment}
+      />
       <section className="relative overflow-hidden rounded-3xl border border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] via-[#0B1E3F] to-[#07172f] p-4 sm:p-6">
         <div
           aria-hidden="true"
@@ -539,7 +667,8 @@ export default function UpgradePage() {
                     <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-400">
                       {payment.payment_reference?.startsWith("NOT_PROVIDED_")
                         ? "No reference provided"
-                        : payment.payment_reference || "No reference provided"}{" "}
+                        : payment.payment_reference ||
+                          "No reference provided"}{" "}
                       ·{" "}
                       {new Date(payment.created_at).toLocaleDateString("en-NG")}
                     </p>
@@ -576,7 +705,7 @@ export default function UpgradePage() {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border border-[#1E4A7A] bg-[#0B1E3F] p-0 text-white sm:max-w-xl">
+        <DialogContent className="max-h-[95vh] overflow-y-auto rounded-3xl border border-[#1E4A7A] bg-[#0B1E3F] p-0 text-white sm:max-w-xl">
           {selectedPlan && (
             <>
               <div className="border-b border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] to-[#0B1E3F] p-5 pr-14 sm:p-6">
@@ -584,7 +713,7 @@ export default function UpgradePage() {
                   <DialogTitle className="text-xl font-black text-white">
                     Complete your upgrade
                   </DialogTitle>
-                  <DialogDescription className="mt-1 text-sm text-slate-400">
+                  <DialogDescription className="mt-1 text-[14px] text-slate-400">
                     Transfer the exact amount, then submit your payment proof.
                   </DialogDescription>
                 </DialogHeader>
@@ -618,9 +747,28 @@ export default function UpgradePage() {
                 </div>
               </div>
 
+              <div className="w-full justify-center flex">
+                <DialogHeader className="w-80 border-1 rounded-2xl p-2">
+                  <div
+                    aria-hidden="true"
+                    className="mb-1 grid size-10 place-items-center rounded-full bg-red-500/15 text-red-400"
+                  >
+                    <TriangleAlert size={20} />
+                  </div>
+                  <DialogTitle className="text-lg font-black">
+                    Payment warning
+                  </DialogTitle>
+                  <DialogDescription className="text-slate-300">
+                    Do not use OPay to send payments to NnexoraPay. We recommend
+                    using a commercial bank account instead. This warning
+                    applies to payments you send, not the bank account you
+                    choose to receive a withdrawal.
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
               <div className="space-y-4 p-5 sm:p-6">
                 <div>
-                  <h3 className="text-sm font-black text-white">
+                  <h3 className="text-[15px] font-600 text-white/80">
                     Transfer to an official account
                   </h3>
                   {accounts.length ? (
@@ -628,21 +776,54 @@ export default function UpgradePage() {
                       {accounts.map((account) => (
                         <div
                           key={account.account_number}
-                          className="rounded-xl border border-[#1E4A7A]/60 bg-[#07172f] p-3 text-sm"
+                          className="rounded-xl border flex flex-col gap-1.5 border-[#1E4A7A]/60 bg-[#07172f] p-3 text-sm"
                         >
-                          <p className="font-black text-white">
-                            {account.bank_name}
-                          </p>
-                          <p className="mt-1 text-slate-300">
+                          <span className="flex justify-between">
+                            <p className="text-[14px] text-white/70">Bank</p>
+                            <p className="font-700 text-[17px] text-white">
+                              {account.bank_name}
+                            </p>
+                          </span>
+                          <span className="flex justify-between">
+                            <p className="text-[14px] text-white/70">
+                              Account Name
+                            </p>
+                            <p className="font-700 text-[17px] text-white">
+                              {account.account_name}
+                            </p>
+                          </span>
+                          <span className="flex items-center justify-between gap-2">
+                            <p className="text-[14px] text-white/70">
+                              Account Number
+                            </p>
+                            <span className="flex items-center gap-2">
+                              <p className="font-black text-[18px] text-white">
+                                {account.account_number}
+                              </p>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  void copyAccountNumber(account.account_number)
+                                }
+                                className="h-7 gap-1 px-2 text-xs"
+                              >
+                                <Copy size={13} />
+                                Copy
+                              </Button>
+                            </span>
+                          </span>
+                          {/* <p className="mt-1 text-[18px] text-slate-300">
                             {account.account_name}
                             <span className="mx-1 text-slate-500">·</span>
                             <span className="font-mono">
                               {account.account_number}
                             </span>
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          </p> */}
+                          {/* <p className="mt-1 text-[18px] text-slate-500">
                             {account.payment_purpose}
-                          </p>
+                          </p> */}
                         </div>
                       ))}
                     </div>
@@ -655,10 +836,10 @@ export default function UpgradePage() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  {/* <div>
                     <Label
                       htmlFor="upgrade-payment-reference"
-                      className="text-xs font-bold text-slate-300"
+                      className="text-[14px] font-bold text-slate-300"
                     >
                       Payment reference (optional)
                     </Label>
@@ -669,11 +850,11 @@ export default function UpgradePage() {
                       onChange={(event) => setReference(event.target.value)}
                       placeholder="Bank transfer reference"
                     />
-                  </div>
+                  </div> */}
                   <div>
                     <Label
                       htmlFor="upgrade-payment-proof"
-                      className="text-xs font-bold text-slate-300"
+                      className="text-[14px] font-bold text-slate-300"
                     >
                       Payment screenshot
                     </Label>
@@ -702,7 +883,7 @@ export default function UpgradePage() {
                   disabled={submitting}
                   className="h-11 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6] disabled:opacity-60"
                 >
-                  {submitting ? "Submitting…" : "Submit for verification"}
+                  {submitting ? "Submitting…" : "I have made this payment"}
                 </Button>
               </div>
             </>

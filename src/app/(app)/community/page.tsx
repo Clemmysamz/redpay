@@ -48,7 +48,9 @@ export default function CommunityPage() {
       } catch (error) {
         if (!cancelled) {
           setLoadError(
-            error instanceof Error ? error.message : "Could not load communities",
+            error instanceof Error
+              ? error.message
+              : "Could not load communities",
           );
         }
       } finally {
@@ -112,8 +114,8 @@ export default function CommunityPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#1E4A7A]/70 bg-[#0B1E3F] px-3 py-1.5 text-xs font-bold text-slate-300">
-          <UsersRound size={14} className="text-[#14E5A5]" />
-          {followed.length} following
+          <UsersRound size={18} className="text-[#14E5A5]" />
+          {/* {followed.length} joined */}
         </div>
       </section>
 
@@ -137,7 +139,9 @@ export default function CommunityPage() {
       {!loading && !loadError && communities.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[#1E4A7A] bg-[#0B1E3F]/90 p-8 text-center">
           <UsersRound className="mx-auto text-slate-500" size={28} />
-          <p className="mt-3 text-sm font-bold text-white">No communities are available yet</p>
+          <p className="mt-3 text-sm font-bold text-white">
+            No communities are available yet
+          </p>
         </div>
       )}
 
@@ -172,8 +176,9 @@ export default function CommunityPage() {
               <h2 className="mt-3 text-base font-black text-white">
                 {community.name}
               </h2>
-              <p className="mt-1 flex-1 text-sm text-slate-400">
-                {community.description || `Follow ${community.name} for updates.`}
+              <p className="mt-1 flex-1 text-[14px] text-slate-400">
+                {community.description ||
+                  `Follow ${community.name} for updates.`}
               </p>
               {community.join_url && (
                 <a
@@ -187,41 +192,15 @@ export default function CommunityPage() {
                         : [...current, community.slug],
                     )
                   }
-                  className="mt-3 text-xs font-bold text-[#14E5A5] hover:underline"
+                  className={`mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-[12px] font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                    isFollowing
+                      ? "border border-[#14E5A5]/30 bg-[#14E5A5]/10 text-[#14E5A5]"
+                      : "bg-[#14E5A5] text-[#020B1A] hover:bg-[#2ff0b6]"
+                  }`}
                 >
                   {hasJoined ? "Joined" : "Join community"}
                 </a>
               )}
-              <button
-                type="button"
-                aria-pressed={isFollowing}
-                aria-label={
-                  isFollowing
-                    ? `Unfollow ${community.name}`
-                    : `Follow ${community.name}`
-                }
-                disabled={followDisabled}
-                onClick={() => void toggleFollow(community.slug)}
-                className={`mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  isFollowing
-                    ? "border border-[#14E5A5]/30 bg-[#14E5A5]/10 text-[#14E5A5]"
-                    : "bg-[#14E5A5] text-[#020B1A] hover:bg-[#2ff0b6]"
-                }`}
-              >
-                {isPending ? (
-                  "Saving…"
-                ) : isFollowing ? (
-                  <>
-                    <Check size={14} />
-                    Following
-                  </>
-                ) : (
-                  <>
-                    <UserPlus size={14} />
-                    Follow
-                  </>
-                )}
-              </button>
             </article>
           );
         })}

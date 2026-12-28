@@ -76,8 +76,8 @@ export default function SupportPage() {
   const [sending, setSending] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(true);
   const [supportEmail, setSupportEmail] = useState("support@redpay.app");
-  const [whatsappLink, setWhatsappLink] = useState("");
-  const [telegramLink, setTelegramLink] = useState("");
+  const [supportWhatsappLink, setSupportWhatsappLink] = useState("");
+  const [supportTelegramLink, setSupportTelegramLink] = useState("");
   const [humanStatus, setHumanStatus] = useState<
     "none" | "waiting" | "responding"
   >("none");
@@ -192,7 +192,7 @@ export default function SupportPage() {
         if (typeof body.settings?.supportEmail === "string")
           setSupportEmail(body.settings.supportEmail);
         if (typeof body.settings?.supportWhatsappLink === "string") {
-          setWhatsappLink(
+          setSupportWhatsappLink(
             allowedContactLink(body.settings.supportWhatsappLink, [
               "wa.me",
               "api.whatsapp.com",
@@ -200,7 +200,7 @@ export default function SupportPage() {
           );
         }
         if (typeof body.settings?.supportTelegramLink === "string") {
-          setTelegramLink(
+          setSupportTelegramLink(
             allowedContactLink(body.settings.supportTelegramLink, [
               "t.me",
               "telegram.me",
@@ -374,12 +374,12 @@ export default function SupportPage() {
           />
         </a>
         <a
-          href={whatsappLink || undefined}
-          target={whatsappLink ? "_blank" : undefined}
-          rel={whatsappLink ? "noopener noreferrer" : undefined}
-          aria-disabled={!whatsappLink}
-          tabIndex={whatsappLink ? 0 : -1}
-          className={`group flex min-w-0 items-center gap-3 rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 transition ${whatsappLink ? "hover:border-emerald-400/40 hover:bg-[#0D2448]" : "cursor-not-allowed opacity-60"}`}
+          href={supportWhatsappLink || undefined}
+          target={supportWhatsappLink ? "_blank" : undefined}
+          rel={supportWhatsappLink ? "noopener noreferrer" : undefined}
+          aria-disabled={!supportWhatsappLink}
+          tabIndex={supportWhatsappLink ? 0 : -1}
+          className={`group flex min-w-0 items-center gap-3 rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 transition ${supportWhatsappLink ? "hover:border-emerald-400/40 hover:bg-[#0D2448]" : "cursor-not-allowed opacity-60"}`}
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300">
             <MessageCircle size={19} />
@@ -389,10 +389,10 @@ export default function SupportPage() {
               WhatsApp
             </span>
             <span className="mt-1 block truncate text-xs text-slate-400">
-              {whatsappLink ? "Chat with support" : "Not configured"}
+              {supportWhatsappLink ? "Chat with support" : "Not configured"}
             </span>
           </span>
-          {whatsappLink && (
+          {supportWhatsappLink && (
             <ArrowUpRight
               size={16}
               className="shrink-0 text-slate-500 transition group-hover:text-emerald-300"
@@ -400,12 +400,12 @@ export default function SupportPage() {
           )}
         </a>
         <a
-          href={telegramLink || undefined}
-          target={telegramLink ? "_blank" : undefined}
-          rel={telegramLink ? "noopener noreferrer" : undefined}
-          aria-disabled={!telegramLink}
-          tabIndex={telegramLink ? 0 : -1}
-          className={`group flex min-w-0 items-center gap-3 rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 transition ${telegramLink ? "hover:border-sky-400/40 hover:bg-[#0D2448]" : "cursor-not-allowed opacity-60"}`}
+          href={supportTelegramLink || undefined}
+          target={supportTelegramLink ? "_blank" : undefined}
+          rel={supportTelegramLink ? "noopener noreferrer" : undefined}
+          aria-disabled={!supportTelegramLink}
+          tabIndex={supportTelegramLink ? 0 : -1}
+          className={`group flex min-w-0 items-center gap-3 rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 transition ${supportTelegramLink ? "hover:border-sky-400/40 hover:bg-[#0D2448]" : "cursor-not-allowed opacity-60"}`}
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-400/10 text-sky-300">
             <Send size={18} />
@@ -415,10 +415,10 @@ export default function SupportPage() {
               Telegram
             </span>
             <span className="mt-1 block truncate text-xs text-slate-400">
-              {telegramLink ? "Chat with support" : "Not configured"}
+              {supportTelegramLink ? "Chat with support" : "Not configured"}
             </span>
           </span>
-          {telegramLink && (
+          {supportTelegramLink && (
             <ArrowUpRight
               size={16}
               className="shrink-0 text-slate-500 transition group-hover:text-sky-300"
