@@ -1,45 +1,236 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CreditCard, Gift, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Bell,
+  CreditCard,
+  Gift,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { toast } from "sonner";
 
-type Notification = { id: string; title: string; body: string | null; type: string | null; read_at: string | null; created_at: string };
-const iconForType = (type: string | null) => {
-  if (type === "payment" || type === "withdrawal") return CreditCard;
-  if (type === "task" || type === "membership") return Gift;
-  return ShieldCheck;
+type Notification = {
+  id: string;
+  title: string;
+  message: string;
+  notification_type: string;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
 };
+
+function iconForType(type: string) {
+  if (type === "payment" || type.startsWith("payment") || type === "withdrawal" || type.startsWith("investment_")) return CreditCard;
+  if (type === "task" || type === "task_completed" || type === "membership" || type === "reward" || type === "spin") return Gift;
+  return ShieldCheck;
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleString();
+}
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [markingRead, setMarkingRead] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/me/notifications").then(async (response) => {
+  const loadNotifications = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/me/notifications", {
+        cache: "no-store",
+      });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Could not load notifications");
-      setNotifications(body.notifications ?? []);
-      setError("");
-    }).catch((loadError: unknown) => {
-      console.error("[Notifications] Failed to load Supabase notifications", loadError);
-      setError(loadError instanceof Error ? loadError.message : "Could not load notifications");
-    });
+      if (!response.ok) {
+        throw new Error(body.error ?? "Could not load notifications");
+      }
+      setNotifications(
+        Array.isArray(body.notifications) ? body.notifications : [],
+      );
+    } catch (loadError: unknown) {
+      console.error(
+        "[Notifications] Failed to load Supabase notifications",
+        loadError,
+      );
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load notifications",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    const timeout = window.setTimeout(() => void loadNotifications(), 0);
+    return () => window.clearTimeout(timeout);
+  }, [loadNotifications]);
+
   async function markRead() {
-    const response = await fetch("/api/me/notifications", { method: "PATCH" });
-    const body = await response.json();
-    if (!response.ok) {
-      console.error("[Notifications] Failed to update Supabase notifications", body.error);
-      toast.error(body.error ?? "Could not mark notifications as read");
-      return;
+    setMarkingRead(true);
+
+    try {
+      const response = await fetch("/api/me/notifications", {
+        method: "PATCH",
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.error ?? "Could not mark notifications as read");
+      }
+
+      const readAt = new Date().toISOString();
+      setNotifications((items) =>
+        items.map((item) => ({
+          ...item,
+          read_at: item.read_at ?? readAt,
+        })),
+      );
+      toast.success("All notifications marked as read");
+    } catch (updateError: unknown) {
+      console.error(
+        "[Notifications] Failed to update Supabase notifications",
+        updateError,
+      );
+      toast.error(
+        updateError instanceof Error
+          ? updateError.message
+          : "Could not mark notifications as read",
+      );
+    } finally {
+      setMarkingRead(false);
     }
-    setNotifications((items) => items.map((item) => ({ ...item, read_at: item.read_at ?? new Date().toISOString() })));
   }
 
-  return <div className="space-y-5"><section className="flex items-end justify-between"><div><p className="text-xs font-black uppercase tracking-[0.18em] text-[#ea1831]">Inbox</p><h1 className="mt-1 text-2xl font-black text-[#132238]">Notifications</h1></div><button onClick={()=>void markRead()} disabled={!notifications.some((item)=>!item.read_at)} className="text-xs font-black text-[#ea1831] disabled:text-slate-400">Mark all read</button></section>
-    {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-700">{error}</p>}
-    <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white">{notifications.length?notifications.map((item)=>{const Icon=iconForType(item.type);return <article key={item.id} className={`flex gap-3 border-b border-slate-100 p-4 last:border-0 ${!item.read_at?"bg-red-50/40":""}`}><div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600"><Icon size={18}/></div><div className="min-w-0"><p className="text-sm font-black text-[#132238]">{item.title}</p>{item.body&&<p className="mt-1 text-sm text-slate-600">{item.body}</p>}<p className="mt-1 text-xs text-slate-400">{new Date(item.created_at).toLocaleString()}</p></div></article>}) : <p className="p-10 text-center text-sm text-slate-400">{error?"Notifications could not be loaded":"No notifications yet."}</p>}</section>
-  </div>;
+  const unreadCount = notifications.filter((item) => !item.read_at).length;
+
+  return (
+    <div className="space-y-5">
+      <section className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-[#14E5A5]">
+            Inbox
+          </p>
+          <h1 className="mt-1 text-2xl font-black text-white">
+            Notifications
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            {unreadCount > 0
+              ? `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`
+              : "You're all caught up."}
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void loadNotifications()}
+            disabled={loading}
+            aria-label="Refresh notifications"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-[#0E234A] hover:text-white disabled:opacity-50"
+          >
+            <RefreshCw
+              size={17}
+              className={loading ? "animate-spin" : ""}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => void markRead()}
+            disabled={loading || unreadCount === 0 || markingRead}
+            className="text-xs font-black text-[#14E5A5] disabled:text-slate-500"
+          >
+            {markingRead ? "Updating..." : "Mark all read"}
+          </button>
+        </div>
+      </section>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm font-bold text-red-200"
+        >
+          {error}
+          <button
+            type="button"
+            onClick={() => void loadNotifications()}
+            disabled={loading}
+            className="ml-2 underline underline-offset-2"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      <section
+        aria-label="Notification list"
+        className="overflow-hidden rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90"
+      >
+        {loading ? (
+          <div className="flex items-center justify-center gap-3 p-12 text-sm text-slate-400">
+            <RefreshCw size={18} className="animate-spin" aria-hidden="true" />
+            Loading notifications...
+          </div>
+        ) : notifications.length > 0 ? (
+          notifications.map((item) => {
+            const Icon = iconForType(item.notification_type);
+
+            return (
+              <article
+                key={item.id}
+                className={`flex gap-3 border-b border-[#1E4A7A]/50 p-4 last:border-0 ${
+                  !item.read_at ? "bg-[#14E5A5]/[0.04]" : ""
+                }`}
+              >
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#14E5A5]/10 text-[#14E5A5]">
+                  <Icon size={18} aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-white">{item.title}</p>
+                  {item.message && (
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                      {item.message}
+                    </p>
+                  )}
+                  <time
+                    dateTime={item.created_at}
+                    className="mt-1 block text-xs text-slate-500"
+                  >
+                    {formatDate(item.created_at)}
+                  </time>
+                </div>
+                {!item.read_at && (
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#14E5A5]">
+                    <span className="sr-only">Unread notification</span>
+                  </span>
+                )}
+              </article>
+            );
+          })
+        ) : error ? (
+          <p className="p-10 text-center text-sm text-slate-400">
+            Notifications could not be loaded.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-[#0E234A] text-slate-400">
+              <Bell size={24} aria-hidden="true" />
+            </div>
+            <h2 className="font-bold text-white">No notifications yet</h2>
+            <p className="mt-1 max-w-sm text-sm text-slate-400">
+              Important updates about your account, earnings, payments, and
+              withdrawals will appear here.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
 }

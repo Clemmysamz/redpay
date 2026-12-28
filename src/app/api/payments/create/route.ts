@@ -25,7 +25,9 @@ export async function POST(request: NextRequest) {
   const paymentReference = String(form.get("paymentReference") ?? "").trim();
   const catalogItemId = String(form.get("catalogItemId") ?? "");
   const file = form.get("proof");
-  if (!paymentReference || !catalogItemId || !["access-key", "membership-upgrade"].includes(category)) return NextResponse.json({ error: "Valid payment details are required" }, { status: 400 });
+  if (!catalogItemId || !["access-key", "membership-upgrade"].includes(category)) return NextResponse.json({ error: "Valid payment details are required" }, { status: 400 });
+  const storedPaymentReference =
+    paymentReference || `NOT_PROVIDED_${crypto.randomUUID()}`;
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "A payment receipt is required" }, { status: 400 });
   }
@@ -89,7 +91,7 @@ export async function POST(request: NextRequest) {
         plan_id: plan.id,
         amount_ngn: Number(plan.price_ngn),
         payment_method: "bank_transfer",
-        payment_reference: paymentReference,
+        payment_reference: storedPaymentReference,
         receipt_path: path,
         status: "under_review",
         updated_at: new Date().toISOString(),
@@ -164,7 +166,7 @@ export async function POST(request: NextRequest) {
       product_id: product.id,
       amount: Number(product.price),
       payment_method: "bank_transfer",
-      payment_reference: paymentReference,
+      payment_reference: storedPaymentReference,
       receipt_path: path,
       status: "under_review",
     })

@@ -2,14 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { Check, UserPlus, UsersRound } from "lucide-react";
-import { COMMUNITY_CATALOG, type CommunitySlug } from "@/lib/communities";
 
-type FollowRow = { community_slug: CommunitySlug };
+type Community = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  platform: string;
+  join_url: string | null;
+  image_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+};
+type FollowRow = { community_slug: string };
 
 export default function CommunityPage() {
-  const [followed, setFollowed] = useState<CommunitySlug[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [followed, setFollowed] = useState<string[]>([]);
+  const [joined, setJoined] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pendingSlug, setPendingSlug] = useState<CommunitySlug | null>(null);
+  const [pendingSlug, setPendingSlug] = useState<string | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -23,12 +35,14 @@ export default function CommunityPage() {
         });
         const body: {
           error?: string;
+          communities?: Community[];
           follows?: FollowRow[];
         } = await response.json();
         if (!response.ok) {
           throw new Error(body.error ?? "Could not load communities");
         }
         if (!cancelled) {
+          setCommunities(body.communities ?? []);
           setFollowed(body.follows?.map((row) => row.community_slug) ?? []);
         }
       } catch (error) {
@@ -48,7 +62,7 @@ export default function CommunityPage() {
     };
   }, []);
 
-  async function toggleFollow(communitySlug: CommunitySlug) {
+  async function toggleFollow(communitySlug: string) {
     const isFollowing = followed.includes(communitySlug);
     setPendingSlug(communitySlug);
     setActionError("");
@@ -120,9 +134,22 @@ export default function CommunityPage() {
         </p>
       )}
 
+      {!loading && !loadError && communities.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-[#1E4A7A] bg-[#0B1E3F]/90 p-8 text-center">
+          <UsersRound className="mx-auto text-slate-500" size={28} />
+          <p className="mt-3 text-sm font-bold text-white">No communities are available yet</p>
+        </div>
+      )}
+
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {COMMUNITY_CATALOG.map((community) => {
+        {communities.map((community) => {
           const isFollowing = followed.includes(community.slug);
+          const hasJoined = joined.includes(community.slug);
+          const followDisabled =
+            loading ||
+            Boolean(loadError) ||
+            pendingSlug !== null ||
+            (Boolean(community.join_url) && !hasJoined && !isFollowing);
           const isPending = pendingSlug === community.slug;
 
           return (
@@ -130,15 +157,41 @@ export default function CommunityPage() {
               key={community.slug}
               className="flex flex-col rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4"
             >
-              <span className="grid size-10 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
-                <UsersRound size={19} />
-              </span>
+              {community.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={community.image_url}
+                  alt=""
+                  className="h-16 w-16 rounded-xl border border-[#1E4A7A] object-cover"
+                />
+              ) : (
+                <span className="grid size-10 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
+                  <UsersRound size={19} />
+                </span>
+              )}
               <h2 className="mt-3 text-base font-black text-white">
                 {community.name}
               </h2>
               <p className="mt-1 flex-1 text-sm text-slate-400">
-                {community.description}
+                {community.description || `Follow ${community.name} for updates.`}
               </p>
+              {community.join_url && (
+                <a
+                  href={community.join_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    setJoined((current) =>
+                      current.includes(community.slug)
+                        ? current
+                        : [...current, community.slug],
+                    )
+                  }
+                  className="mt-3 text-xs font-bold text-[#14E5A5] hover:underline"
+                >
+                  {hasJoined ? "Joined" : "Join community"}
+                </a>
+              )}
               <button
                 type="button"
                 aria-pressed={isFollowing}
@@ -147,7 +200,7 @@ export default function CommunityPage() {
                     ? `Unfollow ${community.name}`
                     : `Follow ${community.name}`
                 }
-                disabled={loading || Boolean(loadError) || pendingSlug !== null}
+                disabled={followDisabled}
                 onClick={() => void toggleFollow(community.slug)}
                 className={`mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-60 ${
                   isFollowing

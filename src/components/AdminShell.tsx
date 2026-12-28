@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -14,6 +15,7 @@ import {
   Menu,
   MessageSquareText,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Store,
   TicketCheck,
@@ -35,7 +37,8 @@ import {
 
 const items = [
   { href: "/admin", label: "Overview", icon: BarChart3 },
-  { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/users", label: "Registered Users", icon: Users },
+  { href: "/admin/account-deletion-requests", label: "Account Deletion Requests", icon: ShieldAlert },
   { href: "/admin/wallet", label: "Wallet", icon: WalletCards },
   { href: "/admin/payments", label: "Payment Verification", icon: CreditCard },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: Landmark },
@@ -48,6 +51,7 @@ const items = [
   { href: "/admin/games/spin", label: "Spin & Win", icon: Gamepad2 },
   { href: "/admin/memberships", label: "Memberships", icon: ShieldCheck },
   { href: "/admin/products", label: "Access Products", icon: Store },
+  { href: "/admin/communities", label: "Communities", icon: Users },
   { href: "/admin/support", label: "Support Inbox", icon: MessageSquareText },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
@@ -61,8 +65,11 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const [pendingSupportCount, setPendingSupportCount] = useState(0);
+  const canManageCommunities = ["owner", "super_admin", "admin"].includes(role);
   const visibleItems = items.filter(
-    (item) => role === "owner" || item.href !== "/admin/settings",
+    (item) =>
+      (role === "owner" || item.href !== "/admin/settings") &&
+      (canManageCommunities || item.href !== "/admin/communities"),
   );
   const activeItem = visibleItems.find(
     (item) =>
@@ -153,9 +160,7 @@ export default function AdminShell({
     <div className="admin-theme min-h-screen bg-[#020B1A] text-white lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-[#1E4A7A]/50 bg-[#04142E]/95 px-4 py-6 backdrop-blur-xl lg:flex">
         <Link href="/admin" className="mb-9 flex items-center gap-3 px-2">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A] shadow-lg shadow-[#14E5A5]/10">
-            N
-          </span>
+          <Image src="/logo.png" alt="" aria-hidden="true" width={60} height={40} className="h-11 w-[66px] shrink-0 rounded-2xl object-contain shadow-lg shadow-[#14E5A5]/10" />
           <span>
             <span className="block text-lg font-black tracking-tight text-white">
               NNEXORAPAY
@@ -207,9 +212,7 @@ export default function AdminShell({
                 className="w-[84%] max-w-xs border-r border-[#1E4A7A]/60 bg-[#04142E] px-4 text-white"
               >
                 <SheetTitle className="mb-8 flex items-center gap-3 text-white">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] font-black text-[#020B1A]">
-                    N
-                  </span>
+                  <Image src="/logo.png" alt="" aria-hidden="true" width={60} height={40} className="h-9 w-[54px] shrink-0 rounded-xl object-contain" />
                   NnexoraPay Admin
                 </SheetTitle>
                 {renderNavigation(true)}

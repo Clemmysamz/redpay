@@ -139,8 +139,8 @@ export default function InvestmentsPage() {
   }
 
   async function submitPaymentProof() {
-    if (!client || !selectedOrder || !selectedOrderId || !userId || !proof || !reference.trim()) {
-      toast.error("Choose a proof file and enter the payment reference.");
+    if (!client || !selectedOrder || !selectedOrderId || !userId || !proof) {
+      toast.error("Choose a proof file.");
       return;
     }
     if (!(proof.type.startsWith("image/") || proof.type === "application/pdf")) {
@@ -170,7 +170,7 @@ export default function InvestmentsPage() {
       const { error: submitError } = await client.rpc("submit_investment_payment_proof", {
         p_order_id: selectedOrderId,
         p_proof_path: proofPath,
-        p_payment_reference: reference.trim(),
+        p_payment_reference: reference.trim() || null,
       });
       if (submitError) throw submitError;
 
@@ -286,7 +286,7 @@ export default function InvestmentsPage() {
               <p className="mt-1 text-sm text-[#14E5A5]">Amount to pay: {formatNgn(selectedOrder.principal_ngn)}</p>
             </div>
             {accounts.length ? <div className="space-y-3 rounded-xl border border-[#1E4A7A]/50 bg-[#020B1A]/60 p-4">{accounts.map((account) => <div key={account.account_number}><p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-400"><Building2 size={14} />{account.bank_name}</p><p className="mt-1 font-black text-white">{account.account_name}</p><p className="text-sm text-slate-300">{account.account_number}</p>{account.payment_purpose && <p className="mt-1 text-xs text-slate-500">{account.payment_purpose}</p>}</div>)}</div> : <p className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">Official payment accounts are not configured. Please try again later.</p>}
-            <div><Label htmlFor="investment-reference">Payment reference</Label><Input id="investment-reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference" className="mt-2 border-[#1E4A7A]/60 bg-[#020B1A] text-white" /></div>
+            <div><Label htmlFor="investment-reference">Payment reference (optional)</Label><Input id="investment-reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference" className="mt-2 border-[#1E4A7A]/60 bg-[#020B1A] text-white" /></div>
             <div><Label htmlFor="investment-proof">Payment screenshot or PDF</Label><Input id="investment-proof" type="file" accept="image/*,.pdf" onChange={(event) => { setProof(event.target.files?.[0] ?? null); setUploadedProofPath(null); }} className="mt-2 border-[#1E4A7A]/60 bg-[#020B1A] text-white file:text-slate-300" />{proof && <p className="mt-1 text-xs text-slate-500">{proof.name}</p>}</div>
             <p className="flex items-start gap-2 text-xs leading-5 text-slate-500"><WalletCards size={14} className="mt-0.5 shrink-0" />Proofs are stored privately and are only accessible to you and authorized administrators.</p>
             <Button onClick={() => void submitPaymentProof()} disabled={submittingProof || !accounts.length} className="w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]">{submittingProof ? "Submitting…" : "Submit for verification"}</Button>

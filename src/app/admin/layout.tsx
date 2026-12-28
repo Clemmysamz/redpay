@@ -1,7 +1,18 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import AdminShell from "@/components/AdminShell";
 import { requireAdmin } from "@/lib/auth/admin";
+
+export const metadata: Metadata = {
+  title: "Administration",
+  description: "Private NnexoraPay administration pages.",
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false, noimageindex: true },
+  },
+};
 
 export default function AdminLayout({
   children,

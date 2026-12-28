@@ -18,6 +18,7 @@ import {
   Menu,
   Play,
   ShieldAlert,
+  Timer,
   TrendingUp,
   Users,
   UsersRound,
@@ -29,6 +30,7 @@ import image2 from "@/images/image2.png";
 import image3 from "@/images/image3.png";
 import image4 from "@/images/image4.png";
 import image5 from "@/images/image5.png";
+import logoImage from "@/images/logo.png";
 import {
   Sheet,
   SheetClose,
@@ -53,6 +55,7 @@ import { toast } from "sonner";
 const nav = [
   { href: "/dashboard", label: "Wallet", icon: LayoutGrid },
   { href: "/tasks", label: "Tasks", icon: Gift },
+  { href: "/tap-earn", label: "Tap & Earn", icon: Timer },
   { href: "/community", label: "Community", icon: UsersRound },
   { href: "/keys", label: "Buy New", icon: KeyRound },
   { href: "/videos", label: "Videos", icon: Play },
@@ -71,6 +74,22 @@ type DeletionRequest = {
   processed_at: string | null;
   admin_note: string;
 };
+
+function isAdministratorDeletionRestriction(error: unknown) {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("code" in error) ||
+    !("message" in error)
+  ) {
+    return false;
+  }
+
+  return (
+    error.code === "P0001" &&
+    error.message === "Administrator accounts cannot request self-deletion"
+  );
+}
 
 export default function UserShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -201,6 +220,12 @@ export default function UserShell({ children }: { children: ReactNode }) {
           : "Account deletion request submitted.",
       );
     } catch (error) {
+      if (isAdministratorDeletionRestriction(error)) {
+        setDeletionError(
+          "Administrator accounts cannot request account deletion. Please transfer administrator ownership before trying again.",
+        );
+        return;
+      }
       console.error(
         "[UserShell] Failed to submit account deletion request",
         error,
@@ -261,12 +286,15 @@ export default function UserShell({ children }: { children: ReactNode }) {
       />
       <aside className="fixed left-0 top-0 hidden h-screen w-64 flex-col border-r border-[#1E4A7A]/40 bg-[#04142E]/95 px-5 py-6 lg:flex">
         <Link href="/dashboard" className="mb-8 flex items-center gap-3 px-2">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">
-            N
-          </div>
+          <Image
+            src={logoImage}
+            alt=""
+            aria-hidden="true"
+            className="h-10 w-[60px] shrink-0 rounded-xl object-contain"
+          />
           <div>
             <div className="text-xl font-black tracking-tight text-white">
-              NNEXORAPAY
+              NnexoraPay
             </div>
             <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
               Rewards Wallet
@@ -339,20 +367,23 @@ export default function UserShell({ children }: { children: ReactNode }) {
               className="w-[82%] max-w-sm flex-col gap-0 border-r border-[#1E4A7A]/50 bg-[#04142E]/95 px-5 py-6 text-white backdrop-blur-xl"
             >
               <SheetTitle className="mb-8 flex items-center gap-3 pr-10 text-left text-white">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">
-                  N
-                </span>
+                <Image
+                  src={logoImage}
+                  alt=""
+                  aria-hidden="true"
+                  className="h-10 w-[60px] shrink-0 rounded-xl object-contain"
+                />
                 <span>
                   <span className="block text-lg font-black tracking-tight">
-                    NNEXORAPAY
+                    NnexoraPay
                   </span>
                   <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">
                     Rewards Wallet
                   </span>
                 </span>
               </SheetTitle>
-              <p className="mb-3 px-3 text-[10px] font-black uppercase tracking-[0.2em] text-slate-600">
-                Your account
+              <p className="mb-3 px-3 text-[10px] font-black uppercase tracking-[0m] text-slate-600">
+                my account
               </p>
               <nav
                 aria-label="Mobile navigation"
@@ -418,11 +449,14 @@ export default function UserShell({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] font-black text-[#020B1A]">
-              N
-            </div>
+            <Image
+              src={logoImage}
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-[48px] shrink-0 rounded-xl object-contain"
+            />
             <span className="font-black tracking-tight text-white">
-              NNEXORAPAY
+              NnexoraPay
             </span>
           </Link>
           <Link

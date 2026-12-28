@@ -26,6 +26,12 @@ export default function KeysPage() {
   const [file, setFile] = useState<File | null>(null);
   const [reference, setReference] = useState("");
   const selectedProduct = selected;
+  const pendingPayments = payments.filter((payment) =>
+    ["pending", "under_review"].includes(payment.status.toLowerCase()),
+  );
+  const rejectedPayments = payments.filter(
+    (payment) => payment.status.toLowerCase() === "rejected",
+  );
 
   useEffect(() => {
     fetch("/api/catalog").then(async (response) => {
@@ -84,8 +90,8 @@ export default function KeysPage() {
   }
 
   async function submitProof() {
-    if (!selectedProduct || selectedProduct.price === null || !file || !reference.trim()) {
-      toast.error("Enter a payment reference and upload a screenshot.");
+    if (!selectedProduct || selectedProduct.price === null || !file) {
+      toast.error("Choose a key and upload a payment screenshot.");
       return;
     }
     const form = new FormData();
@@ -155,7 +161,40 @@ export default function KeysPage() {
           <p className="mt-2 text-sm text-slate-400">Approved keys will appear here.</p>
         )}
       </section>
-      {payments.length > 0 && <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-5"><h2 className="font-black text-white">Key payment status</h2><div className="mt-3 divide-y divide-[#1E4A7A]/50">{payments.map((payment)=><article key={payment.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><div><p className="text-sm font-bold text-white">{payment.metadata?.catalogItemName??"Key payment"}</p><p className="text-xs text-slate-400">{payment.payment_reference} · {new Date(payment.created_at).toLocaleDateString()}</p></div><div className="text-right"><p className="text-sm font-black text-white">₦{Number(payment.amount).toLocaleString("en-NG")}</p><p className="text-xs capitalize text-slate-400">{payment.status}</p></div></article>)}</div></section>}
+
+      {pendingPayments.length > 0 && (
+        <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-5">
+          <h2 className="font-black text-white">Key payment status</h2>
+          <div className="mt-3 divide-y divide-[#1E4A7A]/50">
+            {pendingPayments.map((payment) => (
+              <article
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
+              >
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    {payment.metadata?.catalogItemName ?? "Key payment"}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {payment.payment_reference?.startsWith("NOT_PROVIDED_")
+                      ? "No reference provided"
+                      : payment.payment_reference || "No reference provided"}{" "}
+                    · {new Date(payment.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-black text-white">
+                    ₦{Number(payment.amount).toLocaleString("en-NG")}
+                  </p>
+                  <p className="text-xs capitalize text-amber-300">
+                    {payment.status.replaceAll("_", " ")}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((product) => (
@@ -176,6 +215,38 @@ export default function KeysPage() {
         {!products.length && !catalogError && <p className="col-span-full rounded-xl border border-[#1E4A7A]/60 bg-[#0B1E3F] p-8 text-center text-sm text-slate-400">Loading available keys…</p>}
         {!products.length && catalogError && <p className="col-span-full rounded-xl border border-[#1E4A7A]/60 bg-[#0B1E3F] p-8 text-center text-sm text-slate-400">Key products are unavailable. Please try again later.</p>}
       </section>
+
+      {rejectedPayments.length > 0 && (
+        <section className="rounded-2xl border border-red-400/30 bg-red-950/20 p-5">
+          <h2 className="font-black text-red-200">Rejected key payments</h2>
+          <div className="mt-3 divide-y divide-red-400/15">
+            {rejectedPayments.map((payment) => (
+              <article
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
+              >
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    {payment.metadata?.catalogItemName ?? "Key payment"}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {payment.payment_reference?.startsWith("NOT_PROVIDED_")
+                      ? "No reference provided"
+                      : payment.payment_reference || "No reference provided"}{" "}
+                    · {new Date(payment.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-black text-white">
+                    ₦{Number(payment.amount).toLocaleString("en-NG")}
+                  </p>
+                  <p className="text-xs capitalize text-red-300">Rejected</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Dialog open={Boolean(selectedProduct)} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border border-[#1E4A7A] bg-[#0B1E3F] p-0 text-white sm:max-w-xl">
@@ -216,7 +287,7 @@ export default function KeysPage() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="payment-reference" className="text-xs font-bold text-slate-300">Payment reference</Label>
+                    <Label htmlFor="payment-reference" className="text-xs font-bold text-slate-300">Payment reference (optional)</Label>
                     <Input id="payment-reference" className="mt-2 border-[#1E4A7A] bg-[#07172f] text-white" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference" />
                   </div>
                   <div>

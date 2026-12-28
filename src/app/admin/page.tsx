@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, CircleDollarSign, CreditCard, Gift, Landmark, Users } from "lucide-react";
 
 type Overview = {
@@ -47,7 +48,41 @@ export default function AdminOverview() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map(([title, value, Icon, color, bg]) => {
           const IconComponent = Icon as typeof Users;
-          return <article key={String(title)} className="rounded-2xl border border-slate-200 bg-white p-5"><div className={`grid h-10 w-10 place-items-center rounded-xl ${String(bg)} ${String(color)}`}><IconComponent size={19} /></div><p className="mt-4 text-xs font-bold text-slate-400">{String(title)}</p><p className="mt-1 text-2xl font-black text-[#132238]">{String(value)}</p></article>;
+          const isRegisteredUsers = String(title) === "Registered users";
+          const card = (
+            <article
+              className={`rounded-2xl border border-slate-200 bg-white p-5 ${
+                isRegisteredUsers
+                  ? "cursor-pointer transition-all hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md"
+                  : ""
+              }`}
+            >
+              <div
+                className={`grid h-10 w-10 place-items-center rounded-xl ${String(bg)} ${String(color)}`}
+              >
+                <IconComponent size={19} />
+              </div>
+              <p className="mt-4 text-xs font-bold text-slate-400">
+                {String(title)}
+              </p>
+              <p className="mt-1 text-2xl font-black text-[#132238]">
+                {String(value)}
+              </p>
+            </article>
+          );
+
+          return isRegisteredUsers ? (
+            <Link
+              key={String(title)}
+              href="/admin/users"
+              aria-label="View all registered users"
+              className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+            >
+              {card}
+            </Link>
+          ) : (
+            <div key={String(title)}>{card}</div>
+          );
         })}
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5">

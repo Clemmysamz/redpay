@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { logSupabaseError } from "@/lib/supabase/logging";
+import { writeActivityNotification } from "@/lib/notifications";
 
 function isMissingFunction(error: { code?: string }) {
   return error.code === "PGRST202" || error.code === "42883";
@@ -73,6 +74,29 @@ export async function POST() {
       ...diagnostic(error),
     }, { status });
   }
+
+  const claim = data && typeof data === "object" && !Array.isArray(data)
+    ? data as Record<string, unknown>
+    : {};
+  const claimId = typeof claim.id === "string" ? claim.id : null;
+  const eventId = claimId ? `tap-earn:${claimId}` : null;
+  await writeActivityNotification({
+    context: "POST /api/me/tap-earn reward notification",
+    userId: user.id,
+    title: "Tap & Earn reward credited",
+    message: "Your Tap & Earn reward has been credited to your wallet.",
+    notificationType: "reward",
+    data: {
+      ...(eventId ? { eventId } : {}),
+      ...(claimId ? { claimId } : {}),
+      amount: typeof claim.amount === "number" || typeof claim.amount === "string"
+        ? Number(claim.amount)
+        : null,
+    },
+    ...(eventId
+      ? { idempotencyKey: { value: eventId } }
+      : {}),
+  });
 
   return NextResponse.json({ claim: data });
 }

@@ -118,7 +118,11 @@ export default function AdminPayments() {
                     <Badge className="mt-1" variant="outline">{item.payment_type === "access-key" ? "Access key" : "Membership"}</Badge>
                   </TableCell>
                   <TableCell>
-                    <p className="font-bold">{item.payment_reference}</p>
+                    <p className="font-bold">
+                      {item.payment_reference?.startsWith("NOT_PROVIDED_")
+                        ? "No reference provided"
+                        : item.payment_reference || "No reference provided"}
+                    </p>
                     <p className="text-xs text-slate-400">{item.payment_method.replaceAll("_", " ")} · {new Date(item.created_at).toLocaleDateString()}</p>
                   </TableCell>
                   <TableCell>{money(item.amount_ngn)}</TableCell>

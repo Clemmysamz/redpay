@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,10 @@ export default function ResetPasswordPage() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f4f7f6] px-4">
       <form onSubmit={submit} className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-600">NNEXORAPAY</p>
+        <div className="flex items-center gap-3">
+          <Image src="/logo.png" alt="" aria-hidden="true" width={60} height={40} className="h-10 w-[60px] rounded-xl object-contain" />
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-600">NNEXORAPAY</p>
+        </div>
         <h1 className="mt-2 text-2xl font-black text-[#132238]">Set a new password</h1>
         {done ? (
           <div className="mt-4 space-y-4">

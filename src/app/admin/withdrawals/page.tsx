@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,26 +69,25 @@ export default function AdminWithdrawals() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    fetchWithdrawalQueue()
-      .then((withdrawals) => {
-        if (active) setItems(withdrawals);
-      })
-      .catch((error: unknown) => {
-        if (!active) return;
-        const message =
-          error instanceof Error ? error.message : "Could not load withdrawals";
-        setLoadError(message);
-        toast.error(message);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const initialRefresh = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+
+    const intervalId = window.setInterval(() => {
+      void refresh();
+    }, 15_000);
+
+    const refreshOnVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", refreshOnVisible);
 
     return () => {
-      active = false;
+      window.clearTimeout(initialRefresh);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refreshOnVisible);
     };
-  }, []);
+  }, [refresh]);
 
   async function update(item: Withdrawal, nextStatus: string) {
     let reason: string | undefined;
@@ -135,10 +135,25 @@ export default function AdminWithdrawals() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#ea1831]">
-          Financial operations
-        </p>
-        <h1 className="mt-1 text-2xl font-black text-[#132238]">Withdrawals</h1>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#ea1831]">
+              Financial operations
+            </p>
+            <h1 className="mt-1 text-2xl font-black text-[#132238]">Withdrawals</h1>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={loading}
+            onClick={() => void refresh()}
+            className="shrink-0"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </Button>
+        </div>
         <p className="mt-2 text-sm text-slate-500">
           Review each request, verify its separate fee receipt, and update the
           payout status. Rejected requests return their reserved earnings to the

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminDatabaseAccess } from "@/lib/supabase/admin";
 import { createServiceSupabase } from "@/lib/supabase/server";
 import { logSupabaseError } from "@/lib/supabase/logging";
+import { writeActivityNotification } from "@/lib/notifications";
 
 function json(body: unknown, status = 200) {
   return NextResponse.json(body, {
@@ -21,9 +22,9 @@ export async function GET() {
   const storage = createServiceSupabase();
   if (!storage) return json({ error: "Payment service is not configured" }, 503);
 
-  const { data: requests, error } = await access.supabase
+  const { data: requests, error } = await storage
     .from("withdrawal_requests")
-    .select("*, profiles:user_id(full_name,username)")
+    .select("*")
     .order("created_at", { ascending: false })
     .limit(250);
 
@@ -36,6 +37,13 @@ export async function GET() {
   }
 
   const withdrawalIds = (requests ?? []).map((request) => request.id);
+  const userIds = [
+    ...new Set(
+      (requests ?? [])
+        .map((request) => request.user_id)
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ];
   const bankAccountIds = [
     ...new Set(
       (requests ?? [])
@@ -44,8 +52,17 @@ export async function GET() {
     ),
   ];
 
-  const [{ data: bankAccounts, error: bankError }, { data: proofData, error: proofError }] =
-    await Promise.all([
+  const [
+    { data: profiles, error: profilesError },
+    { data: bankAccounts, error: bankError },
+    { data: proofData, error: proofError },
+  ] = await Promise.all([
+      userIds.length
+        ? storage
+            .from("profiles")
+            .select("id,full_name,username")
+            .in("id", userIds)
+        : Promise.resolve({ data: [], error: null }),
       bankAccountIds.length
         ? storage
             .from("user_bank_accounts")
@@ -60,6 +77,13 @@ export async function GET() {
         : Promise.resolve({ data: [], error: null }),
     ]);
 
+  if (profilesError) {
+    logSupabaseError("GET /api/admin/withdrawals profiles", profilesError);
+    return json(
+      { error: "Could not load withdrawal customers" },
+      isDatabaseSetupError(profilesError.code) ? 503 : 500,
+    );
+  }
   if (bankError) {
     logSupabaseError("GET /api/admin/withdrawals user_bank_accounts", bankError);
     return json(
@@ -75,6 +99,9 @@ export async function GET() {
     );
   }
 
+  const profilesById = new Map(
+    (profiles ?? []).map((profile) => [profile.id, profile]),
+  );
   const accountsById = new Map((bankAccounts ?? []).map((account) => [account.id, account]));
   const proofsByWithdrawal = new Map<string, typeof proofData>();
   for (const proof of proofData ?? []) {
@@ -104,6 +131,7 @@ export async function GET() {
 
       return {
         ...request,
+        profiles: profilesById.get(request.user_id) ?? null,
         bank_account: accountsById.get(request.bank_account_id) ?? null,
         withdrawal_fee_proofs: feeProofs,
       };
@@ -145,6 +173,15 @@ export async function PATCH(request: NextRequest) {
     return json({ error: "Withdrawal and valid status are required" }, 400);
   }
 
+  const { data: previousWithdrawal, error: previousWithdrawalError } = await access.supabase
+    .from("withdrawal_requests")
+    .select("user_id,status,reference")
+    .eq("id", id)
+    .maybeSingle();
+  if (previousWithdrawalError) {
+    logSupabaseError("PATCH /api/admin/withdrawals notification state lookup", previousWithdrawalError);
+  }
+
   const { data: withdrawal, error } = await access.supabase.rpc(
     "review_withdrawal_request",
     { p_withdrawal_id: id, p_status: status, p_reason: reason },
@@ -183,6 +220,30 @@ export async function PATCH(request: NextRequest) {
     }
 
     return json({ error: "Could not update this withdrawal" }, 500);
+  }
+
+  if (previousWithdrawal && previousWithdrawal.status !== status) {
+    const statusLabel = status.replaceAll("_", " ");
+    const eventId = `withdrawal:${id}:${status}`;
+    await writeActivityNotification({
+      context: "PATCH /api/admin/withdrawals status notification",
+      userId: previousWithdrawal.user_id,
+      title: `Withdrawal ${statusLabel}`,
+      message: status === "rejected" && reason
+        ? `Your withdrawal request was rejected. Reason: ${reason}`
+        : `Your withdrawal request is now ${statusLabel}.`,
+      notificationType: "withdrawal",
+      data: {
+        eventId,
+        withdrawalId: id,
+        reference: previousWithdrawal.reference,
+        status,
+        reason,
+      },
+      idempotencyKey: { value: eventId },
+    });
+  } else if (!previousWithdrawal && !previousWithdrawalError) {
+    console.error(`[PATCH /api/admin/withdrawals] Review succeeded, but withdrawal ${id} could not be found for notification.`);
   }
 
   return json({ withdrawal });

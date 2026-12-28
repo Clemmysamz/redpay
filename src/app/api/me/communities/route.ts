@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COMMUNITY_CATALOG } from "@/lib/communities";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { logSupabaseError } from "@/lib/supabase/logging";
 
@@ -17,7 +16,7 @@ function databaseError(
     return NextResponse.json(
       {
         error:
-          "Community follows are not configured. Apply migration 202612270005_user_community_follows.sql.",
+          "Communities are not configured. Apply migrations 202612280001_communities.sql and 202612270005_user_community_follows.sql.",
       },
       { status: 503 },
     );
@@ -61,7 +60,22 @@ export async function GET() {
   const context = await getAuthenticatedSupabase("GET /api/me/communities");
   if (context.response) return context.response;
 
-  const { data, error } = await context.supabase
+  const { data: communities, error: communitiesError } = await context.supabase
+    .from("communities")
+    .select("id,slug,name,description,platform,join_url,image_url,is_published,sort_order")
+    .eq("is_published", true)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+
+  if (communitiesError) {
+    return databaseError(
+      "GET /api/me/communities communities",
+      communitiesError,
+      "Could not load communities",
+    );
+  }
+
+  const { data: follows, error } = await context.supabase
     .from("user_community_follows")
     .select("community_slug,created_at")
     .eq("user_id", context.user.id)
@@ -76,7 +90,7 @@ export async function GET() {
   }
 
   return NextResponse.json(
-    { follows: data ?? [] },
+    { communities: communities ?? [], follows: follows ?? [] },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -104,11 +118,28 @@ export async function POST(request: NextRequest) {
   const values = body as Record<string, unknown>;
   const communitySlug = values.communitySlug;
   const following = values.following;
-  if (
-    typeof communitySlug !== "string" ||
-    !COMMUNITY_CATALOG.some((community) => community.slug === communitySlug) ||
-    typeof following !== "boolean"
-  ) {
+  if (typeof communitySlug !== "string" || typeof following !== "boolean") {
+    return NextResponse.json(
+      { error: "Choose a valid community and follow action" },
+      { status: 400 },
+    );
+  }
+
+  const { data: community, error: communityError } = await context.supabase
+    .from("communities")
+    .select("slug")
+    .eq("slug", communitySlug)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  if (communityError) {
+    return databaseError(
+      "POST /api/me/communities communities",
+      communityError,
+      "Could not validate community",
+    );
+  }
+  if (!community) {
     return NextResponse.json(
       { error: "Choose a valid community and follow action" },
       { status: 400 },

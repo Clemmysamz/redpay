@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, KeyRound, ShieldAlert, Upload } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, Check, Clock3, KeyRound, ShieldAlert, ShieldCheck, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ type Withdrawal = { id:string; reference:string|null; requested_amount:number|st
 type WithdrawalRequest = { id: string; reference?: string | null };
 
 export default function WithdrawPage() {
+  const stepLabels = ["Key", "Membership", "Bank", "Review"];
   const [step, setStep] = useState(1);
   const [key, setKey] = useState("");
   const [keyStatus, setKeyStatus] = useState("");
@@ -262,67 +263,75 @@ export default function WithdrawPage() {
 
   return (
     <div className="space-y-5">
-      <section>
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-[#ea1831]">Withdrawal</p>
-        <h1 className="mt-1 text-2xl font-black text-[#132238]">Withdraw earnings</h1>
+      <section className="relative overflow-hidden rounded-3xl border border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] via-[#0B1E3F] to-[#07172f] p-4 sm:p-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-[#14E5A5]/[0.08] blur-3xl"
+        />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-1.5 rounded-full border border-[#14E5A5]/20 bg-[#14E5A5]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#14E5A5]">
+              <Banknote size={13} />
+              Withdraw
+            </p>
+            <h1 className="mt-3 text-2xl font-black text-white sm:text-3xl">
+              Withdraw earnings
+            </h1>
+            <p className="mt-1.5 text-sm leading-5 text-slate-300">
+              Complete four quick steps to submit your withdrawal for review.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-300 sm:max-w-48">
+            <Clock3 size={17} className="shrink-0 text-[#14E5A5]" />
+            <span>Eligible requests usually take 1–2 business days.</span>
+          </div>
+        </div>
       </section>
 
       {settingsError && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
-          Withdrawal settings could not be loaded: {settingsError} The request form is disabled until valid settings are available.
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm font-semibold text-red-200"
+        >
+          Withdrawal settings could not be loaded: {settingsError} The request
+          form is disabled until valid settings are available.
         </p>
       )}
 
-      <section className="rounded-2xl border border-slate-100 bg-white p-5">
-        <h2 className="font-black text-[#132238]">Your withdrawal requests</h2>
-        {historyLoading ? (
-          <p className="mt-2 text-sm text-slate-400">Loading your request history…</p>
-        ) : historyError ? (
-          <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{historyError}</p>
-        ) : withdrawals.length ? (
-          <div className="mt-3 divide-y">
-            {withdrawals.map((withdrawal) => (
-              <article key={withdrawal.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div>
-                  <p className="text-sm font-bold text-[#132238]">
-                    {withdrawal.reference || "Withdrawal request"} · payout ₦{Number(withdrawal.net_payout ?? withdrawal.requested_amount).toLocaleString("en-NG")}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Separate fee ₦{Number(withdrawal.fee).toLocaleString("en-NG")} · {new Date(withdrawal.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
-                  </p>
-                </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold capitalize text-slate-600">
-                  {withdrawal.status}
-                </span>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-slate-400">Submitted withdrawal requests and their latest admin status will show here.</p>
-        )}
-      </section>
-
       {pendingProofRequest && !submitted && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-black text-amber-900">Withdrawal created — fee proof still needed</h2>
-          <p className="mt-2 text-sm text-amber-800">
-            Request {pendingProofRequest.reference ?? pendingProofRequest.id} is saved. Upload its receipt here; do not submit another withdrawal.
+        <section className="rounded-2xl border border-amber-400/20 bg-amber-400/[0.07] p-4">
+          <h2 className="font-black text-amber-200">
+            Withdrawal created — fee proof still needed
+          </h2>
+          <p className="mt-1.5 text-sm text-amber-100/80">
+            Request {pendingProofRequest.reference ?? pendingProofRequest.id} is
+            saved. Upload its receipt here; do not submit another withdrawal.
           </p>
-          {proofUploadError && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{proofUploadError}</p>}
-          <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400 bg-white px-4 py-5 text-sm font-bold text-slate-600">
-            <Upload size={18} />
-            {feeFile?.name ?? "Choose fee payment screenshot"}
+          {proofUploadError && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-red-300">
+              {proofUploadError}
+            </p>
+          )}
+          <label
+            htmlFor="retry-fee-proof"
+            className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-amber-400/40 bg-[#07172f] px-4 py-4 text-sm font-bold text-slate-200"
+          >
+            <Upload size={17} className="text-amber-300" />
+            <span className="max-w-[220px] truncate">
+              {feeFile?.name ?? "Choose fee payment screenshot"}
+            </span>
             <input
+              id="retry-fee-proof"
               type="file"
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              className="hidden"
+              className="sr-only"
               onChange={(event) => setFeeFile(event.target.files?.[0] ?? null)}
             />
           </label>
           <Button
             disabled={!feeFile || uploadingProof}
             onClick={retryFeeProof}
-            className="mt-4 w-full bg-[#132238] text-white"
+            className="mt-3 h-10 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
           >
             {uploadingProof ? "Uploading receipt…" : "Retry fee proof upload"}
           </Button>
@@ -330,19 +339,25 @@ export default function WithdrawPage() {
       )}
 
       {creationUnknown && !pendingProofRequest && !submitted && (
-        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
-          The server did not return a withdrawal request ID. To avoid a duplicate charge or request, this form is locked. Please contact support with your account details.
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm font-semibold text-red-200"
+        >
+          The server did not return a withdrawal request ID. To avoid a
+          duplicate charge or request, this form is locked. Please contact
+          support with your account details.
         </p>
       )}
 
       {submitted ? (
-        <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-600 text-white">
-            <Check size={26} />
+        <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[#14E5A5]/25 bg-[#0B1E3F]/90 p-5 text-center sm:p-7">
+          <div className="mx-auto grid size-12 place-items-center rounded-full bg-[#14E5A5]/10 text-[#14E5A5]">
+            <Check size={24} />
           </div>
-          <h2 className="mt-4 text-xl font-black text-[#132238]">Under review</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-            Your withdrawal request and fee proof have been submitted. Eligible payments are normally processed within 1–2 business days.
+          <h2 className="mt-3 text-xl font-black text-white">Under review</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-5 text-slate-400">
+            Your withdrawal request and fee proof have been submitted. Eligible
+            payments are normally processed within 1–2 business days.
           </p>
           <Button
             onClick={() => {
@@ -359,232 +374,609 @@ export default function WithdrawPage() {
               setCreationUnknown(false);
               setProofUploadError("");
             }}
-            className="mt-5 bg-[#132238] text-white"
+            className="mt-4 h-10 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
           >
             New withdrawal
           </Button>
         </section>
       ) : (
-        <>
-          <div className="flex gap-2" aria-label={`Step ${step} of 4`}>
-            {[1, 2, 3, 4].map((item) => (
-              <div key={item} className={`h-1.5 flex-1 rounded-full ${item <= step ? "bg-[#ea1831]" : "bg-slate-200"}`} />
-            ))}
+        <section className="mx-auto w-full max-w-3xl space-y-3">
+          <div
+            className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4"
+            aria-label={`Step ${step} of 4`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-black uppercase tracking-wider text-white">
+                Step {step} of 4
+              </p>
+              <p className="text-xs font-bold text-[#14E5A5]">
+                {stepLabels[step - 1]}
+              </p>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={4}
+              aria-valuenow={step}
+              aria-label={`Step ${step} of 4`}
+              className="mt-3 grid grid-cols-4 gap-1.5"
+            >
+              {[1, 2, 3, 4].map((item) => (
+                <span
+                  key={item}
+                  className={`h-1.5 rounded-full ${
+                    item <= step ? "bg-[#14E5A5]" : "bg-[#1E4A7A]/70"
+                  }`}
+                />
+              ))}
+            </div>
+            <ol className="mt-2 grid grid-cols-4 gap-1">
+              {stepLabels.map((label, index) => (
+                <li
+                  key={label}
+                  aria-current={index + 1 === step ? "step" : undefined}
+                  className={`text-center text-[9px] font-bold sm:text-[10px] ${
+                    index + 1 === step
+                      ? "text-white"
+                      : index + 1 < step
+                        ? "text-[#14E5A5]"
+                        : "text-slate-500"
+                  }`}
+                >
+                  {String(index + 1).padStart(2, "0")} · {label}
+                </li>
+              ))}
+            </ol>
           </div>
 
           {step === 1 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5">
-              <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-red-50 text-[#ea1831]">
+            <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
                   <KeyRound size={19} />
                 </div>
-                <h2 className="font-black text-[#132238]">Enter your withdrawal key</h2>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#14E5A5]">
+                    Step 1 · Verify access
+                  </p>
+                  <h2 className="mt-0.5 font-black text-white">
+                    Enter your withdrawal key
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Your 16-character key is unique to your account.
+                  </p>
+                </div>
               </div>
-              <p className="mt-3 text-sm text-slate-500">
-                Buy and verify a key from the Keys page. The key is unique to your account and cannot be used by another user.
-              </p>
-              <Button asChild className="mt-4 w-full bg-gradient-to-r from-[#2563EB] to-[#6366F1] text-white">
-                <Link href="/keys">Don&apos;t have a key? Buy one</Link>
-              </Button>
-              <Label className="mt-4 block">Unique 16-character key</Label>
-              <Input
-                value={key}
-                onChange={(event) => {
-                  setKey(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16));
-                  setKeyValid(false);
-                  setKeyStatus("");
-                }}
-                className="mt-2 uppercase"
-                placeholder="16 character key"
-              />
-              <Button disabled={checkingKey || key.length !== 16} onClick={validateKey} variant="outline" className="mt-3 w-full">
-                {checkingKey ? "Verifying…" : "Verify key"}
-              </Button>
+
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="min-w-0 flex-1">
+                  <Label
+                    htmlFor="withdrawal-key"
+                    className="text-xs font-bold text-slate-300"
+                  >
+                    Withdrawal key
+                  </Label>
+                  <Input
+                    id="withdrawal-key"
+                    value={key}
+                    onChange={(event) => {
+                      setKey(
+                        event.target.value
+                          .toUpperCase()
+                          .replace(/[^A-Z0-9]/g, "")
+                          .slice(0, 16),
+                      );
+                      setKeyValid(false);
+                      setKeyStatus("");
+                    }}
+                    className="mt-1.5 h-10 border-[#1E4A7A] bg-[#07172f] uppercase text-white placeholder:text-slate-500"
+                    placeholder="16 character key"
+                    autoComplete="off"
+                  />
+                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-10 shrink-0 border-[#1E4A7A] bg-[#07172f] text-slate-200 hover:bg-[#102954] hover:text-white"
+                >
+                  <Link href="/keys">Get a key</Link>
+                </Button>
+              </div>
+
               {keyStatus && (
-                <p className={`mt-3 rounded-xl px-4 py-3 text-sm font-bold ${keyValid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+                <p
+                  role={keyValid ? "status" : "alert"}
+                  className={`mt-3 rounded-xl border p-3 text-sm font-semibold ${
+                    keyValid
+                      ? "border-[#14E5A5]/20 bg-[#14E5A5]/[0.07] text-[#8df5d5]"
+                      : "border-red-400/20 bg-red-400/10 text-red-200"
+                  }`}
+                >
                   {keyStatus}
                 </p>
               )}
-              <Button disabled={!keyValid} onClick={() => setStep(2)} className="mt-4 w-full bg-[#132238] text-white">
-                Continue
-              </Button>
+
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Button
+                  disabled={checkingKey || key.length !== 16}
+                  onClick={validateKey}
+                  variant="outline"
+                  className="h-10 border-[#1E4A7A] bg-transparent text-slate-200 hover:bg-white/5 hover:text-white"
+                >
+                  {checkingKey ? "Verifying…" : "Verify key"}
+                </Button>
+                <Button
+                  disabled={!keyValid}
+                  onClick={() => setStep(2)}
+                  className="h-10 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                >
+                  Continue
+                </Button>
+              </div>
             </section>
           )}
 
           {step === 2 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5">
-              <h2 className="font-black text-[#132238]">Membership verification</h2>
+            <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`grid size-10 shrink-0 place-items-center rounded-xl ${
+                    premium
+                      ? "bg-[#14E5A5]/10 text-[#14E5A5]"
+                      : "bg-amber-400/10 text-amber-300"
+                  }`}
+                >
+                  {premium ? <ShieldCheck size={19} /> : <ShieldAlert size={19} />}
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#14E5A5]">
+                    Step 2 · Eligibility
+                  </p>
+                  <h2 className="mt-0.5 font-black text-white">
+                    Membership verification
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    An active, admin-approved membership is required to
+                    withdraw.
+                  </p>
+                </div>
+              </div>
+
               {membershipLoading ? (
-                <p className="mt-4 text-sm text-slate-500">Checking your membership…</p>
+                <p className="mt-4 rounded-xl border border-[#1E4A7A]/50 bg-[#07172f] p-3 text-sm text-slate-400">
+                  Checking your membership…
+                </p>
               ) : membershipError ? (
-                <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+                <p
+                  role="alert"
+                  className="mt-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm font-semibold text-red-200"
+                >
                   Membership status could not be verified: {membershipError}
                 </p>
               ) : premium ? (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                  <p className="text-sm font-black text-emerald-700">{membershipName} membership verified</p>
-                  <p className="mt-1 text-xs text-emerald-700">Your account is eligible to continue.</p>
+                <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#14E5A5]/20 bg-[#14E5A5]/[0.07] p-3">
+                  <Check size={17} className="shrink-0 text-[#14E5A5]" />
+                  <p className="text-sm font-bold text-[#b9f9e7]">
+                    {membershipName} membership verified
+                  </p>
                 </div>
               ) : (
-                <div className="mt-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <ShieldAlert className="shrink-0 text-amber-600" size={20} />
-                  <div>
-                    <p className="text-sm font-black text-amber-800">Upgrade required</p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      An active, admin-approved membership is required before withdrawals can be processed.
-                    </p>
-                    <Button asChild size="sm" className="mt-3 bg-[#132238] text-white">
-                      <Link href="/upgrade">Upgrade account</Link>
-                    </Button>
-                  </div>
+                <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-3">
+                  <p className="text-sm font-black text-amber-200">
+                    Upgrade required
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-300">
+                    Choose a plan and wait for approval before continuing.
+                  </p>
+                  <Button
+                    asChild
+                    size="sm"
+                    className="mt-3 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                  >
+                    <Link href="/upgrade">View membership plans</Link>
+                  </Button>
                 </div>
               )}
-              <Button disabled={membershipLoading || Boolean(membershipError) || !premium} onClick={() => setStep(3)} className="mt-5 w-full bg-[#132238] text-white">
-                Continue to bank details
-              </Button>
+
+              <div className="mt-4 flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setStep(1)}
+                  className="h-10 border-[#1E4A7A] bg-transparent text-slate-200 hover:bg-white/5 hover:text-white"
+                >
+                  <ArrowLeft size={15} className="mr-1.5" />
+                  Back
+                </Button>
+                <Button
+                  disabled={membershipLoading || Boolean(membershipError) || !premium}
+                  onClick={() => setStep(3)}
+                  className="h-10 flex-1 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                >
+                  Continue to bank details
+                </Button>
+              </div>
             </section>
           )}
 
           {step === 3 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5">
-              <h2 className="font-black text-[#132238]">Bank details</h2>
-              <p className="mt-1 text-xs text-slate-500">Enter the bank account that will receive the approved payout.</p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <Label>Account holder name</Label>
-                  <Input value={accountName} onChange={(event) => setAccountName(event.target.value)} className="mt-2" />
+            <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
+                  <Building2 size={19} />
                 </div>
                 <div>
-                  <Label>Bank name</Label>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#14E5A5]">
+                    Step 3 · Payout destination
+                  </p>
+                  <h2 className="mt-0.5 font-black text-white">Bank details</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Enter the account that will receive your approved payout.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label
+                    htmlFor="withdrawal-account-name"
+                    className="text-xs font-bold text-slate-300"
+                  >
+                    Account holder name
+                  </Label>
+                  <Input
+                    id="withdrawal-account-name"
+                    value={accountName}
+                    onChange={(event) => setAccountName(event.target.value)}
+                    className="mt-1.5 h-10 border-[#1E4A7A] bg-[#07172f] text-white"
+                    autoComplete="name"
+                  />
+                </div>
+                <div>
+                  <Label
+                    htmlFor="withdrawal-bank"
+                    className="text-xs font-bold text-slate-300"
+                  >
+                    Bank name
+                  </Label>
                   <Select value={bankName} onValueChange={setBankName}>
-                    <SelectTrigger className="mt-2"><SelectValue placeholder="Select bank" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Access Bank">Access Bank</SelectItem>
-                      <SelectItem value="GTBank">GTBank</SelectItem>
-                      <SelectItem value="Zenith Bank">Zenith Bank</SelectItem>
-                      <SelectItem value="United Bank for Africa">United Bank for Africa</SelectItem>
-                      <SelectItem value="First Bank">First Bank</SelectItem>
-                      <SelectItem value="Opay">Opay</SelectItem>
-                      <SelectItem value="Moniepoint">Moniepoint</SelectItem>
+                    <SelectTrigger
+                      id="withdrawal-bank"
+                      className="mt-1.5 h-10 w-full border-[#1E4A7A] bg-[#07172f] text-white"
+                    >
+                      <SelectValue placeholder="Select bank" />
+                    </SelectTrigger>
+                    <SelectContent className="border-[#1E4A7A] bg-[#0B1E3F] text-white">
+                      <SelectItem value="Access Bank" className="focus:bg-white/10 focus:text-white">Access Bank</SelectItem>
+                      <SelectItem value="GTBank" className="focus:bg-white/10 focus:text-white">GTBank</SelectItem>
+                      <SelectItem value="Zenith Bank" className="focus:bg-white/10 focus:text-white">Zenith Bank</SelectItem>
+                      <SelectItem value="United Bank for Africa" className="focus:bg-white/10 focus:text-white">United Bank for Africa</SelectItem>
+                      <SelectItem value="First Bank" className="focus:bg-white/10 focus:text-white">First Bank</SelectItem>
+                      <SelectItem value="Opay" className="focus:bg-white/10 focus:text-white">Opay</SelectItem>
+                      <SelectItem value="Moniepoint" className="focus:bg-white/10 focus:text-white">Moniepoint</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="sm:col-span-2">
-                  <Label>10-digit account number</Label>
+                  <Label
+                    htmlFor="withdrawal-account-number"
+                    className="text-xs font-bold text-slate-300"
+                  >
+                    10-digit account number
+                  </Label>
                   <Input
+                    id="withdrawal-account-number"
                     value={accountNumber}
-                    onChange={(event) => setAccountNumber(event.target.value.replace(/\D/g, "").slice(0, 10))}
+                    onChange={(event) =>
+                      setAccountNumber(
+                        event.target.value.replace(/\D/g, "").slice(0, 10),
+                      )
+                    }
                     inputMode="numeric"
-                    className="mt-2"
+                    className="mt-1.5 h-10 border-[#1E4A7A] bg-[#07172f] text-white"
+                    placeholder="0000000000"
                   />
                 </div>
               </div>
-              <Button
-                disabled={!bankName || !accountName.trim() || accountNumber.length !== 10}
-                onClick={() => setStep(4)}
-                className="mt-5 w-full bg-[#132238] text-white"
-              >
-                Continue
-              </Button>
+
+              <div className="mt-4 flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setStep(2)}
+                  className="h-10 border-[#1E4A7A] bg-transparent text-slate-200 hover:bg-white/5 hover:text-white"
+                >
+                  <ArrowLeft size={15} className="mr-1.5" />
+                  Back
+                </Button>
+                <Button
+                  disabled={
+                    !bankName ||
+                    !accountName.trim() ||
+                    accountNumber.length !== 10
+                  }
+                  onClick={() => setStep(4)}
+                  className="h-10 flex-1 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                >
+                  Continue to review
+                </Button>
+              </div>
             </section>
           )}
 
           {step === 4 && (
-            <section className="rounded-2xl border border-slate-100 bg-white p-5">
-              <h2 className="font-black text-[#132238]">Withdrawal fee payment</h2>
-              <Label className="mt-4 block">
-                Amount to withdraw
-                {minimumWithdrawal !== null && ` (minimum ₦${minimumWithdrawal.toLocaleString("en-NG")})`}
-              </Label>
-              <Input
-                value={amount}
-                onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))}
-                inputMode="numeric"
-                className="mt-2 text-lg font-bold"
-                placeholder="Enter amount"
-              />
-              {fee === null || minimumWithdrawal === null || settingsError ? (
-                <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-                  Fee and payout estimates will appear when valid withdrawal settings are available.
+            <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
+                  <Banknote size={19} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#14E5A5]">
+                    Step 4 · Confirm and submit
+                  </p>
+                  <h2 className="mt-0.5 font-black text-white">
+                    Amount and fee
+                  </h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Enter your withdrawal amount and upload proof of the
+                    separate fee payment.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label
+                    htmlFor="withdrawal-amount"
+                    className="text-xs font-bold text-slate-300"
+                  >
+                    Amount to withdraw
+                  </Label>
+                  {minimumWithdrawal !== null && (
+                    <span className="text-[10px] font-semibold text-slate-500">
+                      Minimum ₦{minimumWithdrawal.toLocaleString("en-NG")}
+                    </span>
+                  )}
+                </div>
+                <Input
+                  id="withdrawal-amount"
+                  value={amount}
+                  onChange={(event) =>
+                    setAmount(event.target.value.replace(/\D/g, ""))
+                  }
+                  inputMode="numeric"
+                  className="mt-1.5 h-11 border-[#1E4A7A] bg-[#07172f] text-lg font-bold text-white placeholder:text-slate-500"
+                  placeholder="Enter amount"
+                />
+              </div>
+
+              {settingsLoading ? (
+                <p className="mt-3 text-xs text-slate-400">
+                  Loading withdrawal fee…
+                </p>
+              ) : fee === null ||
+                minimumWithdrawal === null ||
+                settingsError ? (
+                <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-3 text-sm text-amber-100/80">
+                  Fee and payout estimates are unavailable until valid
+                  withdrawal settings are loaded.
                 </p>
               ) : (
-                <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm">
-                  <div className="flex justify-between">
-                    <span>Withdrawal amount</span>
-                    <b>₦{numericAmount.toLocaleString("en-NG")}</b>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl border border-[#1E4A7A]/50 bg-[#07172f] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Withdrawal
+                    </p>
+                    <p className="mt-1 text-sm font-black text-white">
+                      ₦{numericAmount.toLocaleString("en-NG")}
+                    </p>
                   </div>
-                  <div className="flex justify-between text-amber-700">
-                    <span>Separate {feePercent}% fee to pay</span>
-                    <b>₦{fee.toLocaleString("en-NG")}</b>
+                  <div className="rounded-xl border border-amber-400/15 bg-amber-400/[0.06] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">
+                      Separate fee · {feePercent}%
+                    </p>
+                    <p className="mt-1 text-sm font-black text-amber-200">
+                      ₦{fee.toLocaleString("en-NG")}
+                    </p>
                   </div>
-                  <div className="flex justify-between border-t pt-2">
-                    <span>Withdrawal payout</span>
-                    <b className="text-emerald-600">₦{numericAmount.toLocaleString("en-NG")}</b>
+                  <div className="rounded-xl border border-[#1E4A7A]/50 bg-[#07172f] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Payout
+                    </p>
+                    <p className="mt-1 text-sm font-black text-[#14E5A5]">
+                      ₦{numericAmount.toLocaleString("en-NG")}
+                    </p>
                   </div>
-                  <div className="flex justify-between border-t pt-2 font-black text-[#132238]">
-                    <span>Total funds needed</span>
-                    <b>₦{(numericAmount + fee).toLocaleString("en-NG")}</b>
+                  <div className="rounded-xl border border-[#14E5A5]/20 bg-[#14E5A5]/[0.06] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#14E5A5]/70">
+                      Total funds needed
+                    </p>
+                    <p className="mt-1 text-sm font-black text-white">
+                      ₦{(numericAmount + fee).toLocaleString("en-NG")}
+                    </p>
                   </div>
-                  <p className="border-t pt-2 text-xs text-slate-500">
-                    The payout amount is reserved from your earned balance. Pay the fee separately to the account below.
+                  <p className="col-span-2 text-[11px] leading-5 text-slate-500">
+                    The payout is reserved from your earned balance. Pay the
+                    fee separately to the official account below.
                   </p>
                 </div>
               )}
-              {feeAccountsLoading ? (
-                <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-500">Loading official fee payment accounts…</p>
-              ) : feeAccountsError ? (
-                <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-                  Fee payment accounts could not be loaded: {feeAccountsError}
+
+              <div className="mt-4">
+                <p className="text-xs font-bold text-slate-300">
+                  Official fee payment account
                 </p>
-              ) : feeAccounts.length ? (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  {feeAccounts.map((account) => (
-                    <div key={account.account_number}>
-                      <p className="text-xs font-bold text-amber-700">Send the fee from {bankName} to:</p>
-                      <p className="mt-1 font-black text-[#132238]">{account.bank_name} · {account.account_number}</p>
-                      <p className="text-sm">{account.account_name}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-700">
-                  The administrator has not configured a withdrawal-fee account yet.
-                </p>
-              )}
-              <Label className="mt-4 block">Upload fee payment screenshot</Label>
-              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 py-6 text-sm font-bold text-slate-500">
-                <Upload size={18} />
-                {feeFile?.name ?? "Choose screenshot"}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,application/pdf"
-                  className="hidden"
-                  onChange={(event) => setFeeFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-              <Button
-                disabled={
-                  settingsLoading ||
-                  settingsError !== "" ||
-                  minimumWithdrawal === null ||
-                  numericAmount < minimumWithdrawal ||
-                  feeAccountsLoading ||
-                  Boolean(feeAccountsError) ||
-                  !feeFile ||
-                  feeAccounts.length === 0 ||
-                  submitting ||
-                  Boolean(pendingProofRequest) ||
-                  creationUnknown
-                }
-                onClick={submitWithdrawal}
-                className="mt-5 w-full bg-[#ea1831] text-white"
-              >
-                {submitting ? "Submitting…" : "Submit withdrawal for review"}
-              </Button>
+                {feeAccountsLoading ? (
+                  <p className="mt-2 rounded-xl border border-[#1E4A7A]/50 bg-[#07172f] p-3 text-sm text-slate-400">
+                    Loading fee accounts…
+                  </p>
+                ) : feeAccountsError ? (
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200"
+                  >
+                    Fee accounts could not be loaded: {feeAccountsError}
+                  </p>
+                ) : feeAccounts.length ? (
+                  <div className="mt-2 space-y-2">
+                    {feeAccounts.map((account) => (
+                      <div
+                        key={account.account_number}
+                        className="rounded-xl border border-[#1E4A7A]/60 bg-[#07172f] p-3"
+                      >
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Send the fee from {bankName} to
+                        </p>
+                        <p className="mt-1 text-sm font-black text-white">
+                          {account.bank_name} · {account.account_number}
+                        </p>
+                        <p className="text-xs text-slate-300">
+                          {account.account_name}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-3 text-sm text-amber-100/80">
+                    A withdrawal-fee account has not been configured yet.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4">
+                <Label
+                  htmlFor="withdrawal-fee-proof"
+                  className="text-xs font-bold text-slate-300"
+                >
+                  Fee payment screenshot
+                </Label>
+                <label
+                  htmlFor="withdrawal-fee-proof"
+                  className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#1E4A7A] bg-[#07172f] px-3 py-2 text-center text-xs font-bold text-slate-300 transition hover:border-[#14E5A5]/50"
+                >
+                  <Upload size={17} className="shrink-0 text-[#14E5A5]" />
+                  <span className="max-w-[220px] truncate">
+                    {feeFile?.name ?? "Choose image or PDF"}
+                  </span>
+                  <input
+                    id="withdrawal-fee-proof"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    className="sr-only"
+                    onChange={(event) =>
+                      setFeeFile(event.target.files?.[0] ?? null)
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="mt-4 flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setStep(3)}
+                  className="h-10 border-[#1E4A7A] bg-transparent text-slate-200 hover:bg-white/5 hover:text-white"
+                >
+                  <ArrowLeft size={15} className="mr-1.5" />
+                  Back
+                </Button>
+                <Button
+                  disabled={
+                    settingsLoading ||
+                    settingsError !== "" ||
+                    minimumWithdrawal === null ||
+                    numericAmount < minimumWithdrawal ||
+                    feeAccountsLoading ||
+                    Boolean(feeAccountsError) ||
+                    !feeFile ||
+                    feeAccounts.length === 0 ||
+                    submitting ||
+                    Boolean(pendingProofRequest) ||
+                    creationUnknown
+                  }
+                  onClick={submitWithdrawal}
+                  className="h-10 flex-1 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                >
+                  {submitting ? "Submitting…" : "Submit for review"}
+                </Button>
+              </div>
             </section>
           )}
-        </>
+        </section>
       )}
+
+      <section className="mx-auto w-full max-w-3xl rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-black text-white">Recent withdrawals</h2>
+            <p className="mt-0.5 text-xs text-slate-400">
+              View your requests and their latest status.
+            </p>
+          </div>
+          {withdrawals.length > 0 && (
+            <span className="rounded-full border border-[#1E4A7A] bg-[#07172f] px-2.5 py-1 text-[10px] font-bold text-slate-300">
+              {withdrawals.length}
+            </span>
+          )}
+        </div>
+        {historyLoading ? (
+          <p className="mt-3 text-sm text-slate-400">
+            Loading request history…
+          </p>
+        ) : historyError ? (
+          <p role="alert" className="mt-3 text-sm font-semibold text-red-300">
+            {historyError}
+          </p>
+        ) : withdrawals.length ? (
+          <div className="mt-2 divide-y divide-[#1E4A7A]/50">
+            {withdrawals.map((withdrawal) => {
+              const normalizedStatus = withdrawal.status
+                .toLowerCase()
+                .replaceAll("_", " ")
+                .replaceAll("-", " ");
+              const statusTone = ["approved", "completed", "paid"].includes(
+                normalizedStatus,
+              )
+                ? "border-[#14E5A5]/20 bg-[#14E5A5]/10 text-[#14E5A5]"
+                : normalizedStatus.includes("reject")
+                  ? "border-red-400/20 bg-red-400/10 text-red-300"
+                  : ["pending", "under review"].includes(normalizedStatus)
+                    ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
+                    : "border-[#1E4A7A] bg-[#07172f] text-slate-300";
+
+              return (
+                <article
+                  key={withdrawal.id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-white">
+                      {withdrawal.reference || "Withdrawal request"} · payout
+                      {" "}₦
+                      {Number(
+                        withdrawal.net_payout ?? withdrawal.requested_amount,
+                      ).toLocaleString("en-NG")}
+                    </p>
+                    <p className="mt-1 text-[10px] text-slate-500">
+                      Fee ₦{Number(withdrawal.fee).toLocaleString("en-NG")} ·{" "}
+                      {new Date(withdrawal.created_at).toLocaleDateString(
+                        "en-NG",
+                        { timeZone: "Africa/Lagos" },
+                      )}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold capitalize ${statusTone}`}
+                  >
+                    {normalizedStatus}
+                  </span>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-slate-400">
+            Submitted withdrawal requests will appear here.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

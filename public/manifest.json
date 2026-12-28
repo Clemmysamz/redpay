@@ -1,12 +1,30 @@
 {
-  "name": "NnexoraPay",
+  "name": "NnexoraPay — Earn, Pay, Grow",
   "short_name": "NnexoraPay",
-  "description": "Rewards, earnings and wallet platform",
+  "description": "Access NnexoraPay activities, account information, and reward tracking.",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f7f6",
-  "theme_color": "#132238",
+  "background_color": "#020B1A",
+  "theme_color": "#020B1A",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

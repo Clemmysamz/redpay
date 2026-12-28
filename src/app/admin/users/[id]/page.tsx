@@ -214,7 +214,7 @@ export default function AdminUserDetails() {
         </DataSection>
         <DataSection title="Payment submissions" count={payments.length} empty="No payment submissions.">
           {payments.map((item) => (
-            <DataRow key={item.id} title={`${item.category} · ${item.status}`} detail={`Reference ${item.payment_reference}`} amount={money(item.amount)} dateValue={item.created_at} />
+            <DataRow key={item.id} title={`${item.category} · ${item.status}`} detail={item.payment_reference?.startsWith("NOT_PROVIDED_") ? "No reference provided" : `Reference ${item.payment_reference || "not provided"}`} amount={money(item.amount)} dateValue={item.created_at} />
           ))}
         </DataSection>
       </section>

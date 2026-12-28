@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { logSupabaseError } from "@/lib/supabase/logging";
+import { writeActivityNotification } from "@/lib/notifications";
 
 function privateJson(body: unknown, status = 200) {
   return NextResponse.json(body, {
@@ -128,6 +129,27 @@ export async function POST(request: NextRequest) {
       500,
     );
   }
+
+  const withdrawal = data && typeof data === "object" && !Array.isArray(data)
+    ? data as Record<string, unknown>
+    : {};
+  const withdrawalId = typeof withdrawal.id === "string" ? withdrawal.id : null;
+  const eventId = withdrawalId
+    ? `withdrawal:${withdrawalId}:submitted`
+    : `withdrawal:${requestToken}:submitted`;
+  await writeActivityNotification({
+    context: "POST /api/withdrawals/submit submission notification",
+    userId: user.id,
+    title: "Withdrawal request submitted",
+    message: "Your withdrawal request has been submitted and is awaiting review.",
+    notificationType: "withdrawal",
+    data: {
+      eventId,
+      ...(withdrawalId ? { withdrawalId } : {}),
+      reference: typeof withdrawal.reference === "string" ? withdrawal.reference : null,
+    },
+    idempotencyKey: { value: eventId },
+  });
 
   return privateJson({ withdrawal: data });
 }

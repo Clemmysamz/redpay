@@ -2,6 +2,17 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, BadgeCheck, Gift, ShieldCheck, WalletCards } from "lucide-react";
 import moneyImage from "@/images/money1.png";
+import type { Metadata } from "next";
+import { siteUrl } from "@/lib/site";
+
+const homeDescription =
+  "Explore platform activities, view account information, and keep track of rewards with NnexoraPay.";
+
+export const metadata: Metadata = {
+  title: { absolute: "NnexoraPay — Earn, Pay, Grow" },
+  description: homeDescription,
+  ...(siteUrl ? { alternates: { canonical: "/" } } : {}),
+};
 
 const highlights = [
   { icon: Gift, title: "Earn through tasks", detail: "Take on daily activities and track your rewards in one place." },
@@ -10,13 +21,43 @@ const highlights = [
 ];
 
 export default function Home() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "NnexoraPay",
+        ...(siteUrl
+          ? {
+              url: siteUrl.toString(),
+              logo: {
+                "@type": "ImageObject",
+                url: new URL("/logo.png", siteUrl).toString(),
+              },
+            }
+          : {}),
+      },
+      {
+        "@type": "WebSite",
+        name: "NnexoraPay",
+        ...(siteUrl ? { url: siteUrl.toString() } : {}),
+      },
+    ],
+  };
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#020b1a] text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_5%,rgba(37,99,235,0.28),transparent_38rem)]" />
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <header className="flex items-center justify-between border-b border-white/10 py-5">
           <Link href="/" className="flex items-center gap-3" aria-label="NnexoraPay home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">N</span>
+            <Image src="/logo.png" alt="" aria-hidden="true" width={60} height={40} className="h-10 w-[60px] shrink-0 rounded-xl object-contain" />
             <span>
               <span className="block text-lg font-black tracking-tight">NNEXORAPAY</span>
               <span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span>

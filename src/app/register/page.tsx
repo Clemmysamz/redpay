@@ -113,7 +113,7 @@ export default function RegisterPage() {
       <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <section className="mx-auto w-full max-w-lg">
           <Link href="/" className="inline-flex items-center gap-3" aria-label="NnexoraPay home">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#14E5A5] to-[#2563EB] text-lg font-black text-[#020B1A]">N</span>
+            <Image src="/logo.png" alt="" aria-hidden="true" width={60} height={40} className="h-10 w-[60px] shrink-0 rounded-xl object-contain" />
             <span><span className="block text-lg font-black tracking-tight">NNEXORAPAY</span><span className="block text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">Rewards wallet</span></span>
           </Link>
           <div className="mt-8 lg:mt-14">

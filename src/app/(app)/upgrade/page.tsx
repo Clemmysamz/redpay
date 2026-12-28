@@ -158,8 +158,8 @@ export default function UpgradePage() {
   }
 
   async function submitProof() {
-    if (!selectedPlan || !file || !reference.trim()) {
-      toast.error("Enter a payment reference and upload a screenshot.");
+    if (!selectedPlan || !file) {
+      toast.error("Choose a plan and upload a payment screenshot.");
       return;
     }
     const form = new FormData();
@@ -537,7 +537,10 @@ export default function UpgradePage() {
                       {payment.plan?.plan_name ?? "Membership payment"}
                     </p>
                     <p className="mt-0.5 max-w-[220px] truncate text-[10px] text-slate-400">
-                      {payment.payment_reference} ·{" "}
+                      {payment.payment_reference?.startsWith("NOT_PROVIDED_")
+                        ? "No reference provided"
+                        : payment.payment_reference || "No reference provided"}{" "}
+                      ·{" "}
                       {new Date(payment.created_at).toLocaleDateString("en-NG")}
                     </p>
                     {payment.admin_note && (
@@ -657,7 +660,7 @@ export default function UpgradePage() {
                       htmlFor="upgrade-payment-reference"
                       className="text-xs font-bold text-slate-300"
                     >
-                      Payment reference
+                      Payment reference (optional)
                     </Label>
                     <Input
                       id="upgrade-payment-reference"

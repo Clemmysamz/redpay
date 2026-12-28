@@ -19,6 +19,21 @@ function statusLabel(status: string) {
   return status.replaceAll("_", " ");
 }
 
+async function notifyInvestmentDecision(orderId: string, decision: "approve" | "reject") {
+  try {
+    const response = await fetch("/api/admin/investments/orders/notification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, decision }),
+    });
+    if (!response.ok) {
+      console.error("[Admin investment orders] Investment decision succeeded, but its notification could not be saved.", response.status);
+    }
+  } catch (notificationError: unknown) {
+    console.error("[Admin investment orders] Investment decision succeeded, but its notification request failed.", notificationError);
+  }
+}
+
 export default function AdminInvestmentOrdersPage() {
   const client = useMemo(() => createClient(), []);
   const [orders, setOrders] = useState<InvestmentOrder[]>([]);
@@ -105,6 +120,7 @@ export default function AdminInvestmentOrdersPage() {
           p_note: note.trim() || null,
         });
         if (rpcError) throw rpcError;
+        await notifyInvestmentDecision(activeOrder.id, actionMode);
         toast.success(actionMode === "approve" ? "Investment payment approved." : "Investment payment rejected.");
       } else {
         const { error: rpcError } = await client.rpc("admin_settle_investment_order", {

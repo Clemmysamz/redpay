@@ -206,6 +206,17 @@ export default function SpinPage() {
 
       const entry = result as SpinHistoryEntry;
       window.sessionStorage.removeItem(key);
+      void fetch("/api/me/notifications/spin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestToken: token }),
+      }).then((response) => {
+        if (!response.ok) {
+          console.error("[Spin & Win] Spin succeeded, but its notification could not be saved.", response.status);
+        }
+      }).catch((notificationError: unknown) => {
+        console.error("[Spin & Win] Spin succeeded, but its notification request failed.", notificationError);
+      });
       setHistory((current) =>
         [entry, ...current.filter((item) => item.id !== entry.id)].slice(
           0,

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import FirstLoginOnboarding from "@/components/FirstLoginOnboarding";
 
 type DashboardData = {
   profile: {
@@ -153,13 +154,16 @@ export default function DashboardPage() {
             </p>
           </div>
         </Link>
-        <Link
-          href="/notifications"
-          aria-label="Notifications"
-          className="grid h-11 w-11 place-items-center rounded-full border border-[#1E4A7A] bg-[#0B1E3F] text-slate-200"
-        >
-          <Bell size={19} />
-        </Link>
+        <div className="flex items-center gap-2">
+          {data?.profile && <FirstLoginOnboarding />}
+          <Link
+            href="/notifications"
+            aria-label="Notifications"
+            className="grid h-11 w-11 place-items-center rounded-full border border-[#1E4A7A] bg-[#0B1E3F] text-slate-200"
+          >
+            <Bell size={19} />
+          </Link>
+        </div>
       </section>
       <section className="grid gap-4">
         <div className="overflow-hidden rounded-[20px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white">

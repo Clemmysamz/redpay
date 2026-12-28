@@ -12,14 +12,34 @@ export async function GET(request: NextRequest) {
 
   const id = request.nextUrl.searchParams.get("id");
   if (!id) {
-    const { data, error } = await access.supabase
+    const limitParam = request.nextUrl.searchParams.get("limit");
+    const offsetParam = request.nextUrl.searchParams.get("offset");
+    const limit = limitParam === null ? 500 : Number(limitParam);
+    const offset = offsetParam === null ? 0 : Number(offsetParam);
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 500 ||
+      !Number.isInteger(offset) ||
+      offset < 0
+    ) {
+      return NextResponse.json(
+        { error: "A valid user page limit and offset are required" },
+        { status: 400 },
+      );
+    }
+
+    const { data, count, error } = await access.supabase
       .from("profiles")
-      .select("id,full_name,username,account_status,created_at")
+      .select(
+        "id,full_name,username,phone,location,account_status,created_at",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .limit(500);
+      .range(offset, offset + limit - 1);
 
     if (error) { logSupabaseError("GET /api/admin/users profiles list", error); return NextResponse.json({ error: error.message }, { status: 500 }); }
-    return NextResponse.json({ users: data ?? [] });
+    return NextResponse.json({ users: data ?? [], total: count ?? 0 });
   }
 
   if (!userIdPattern.test(id)) {

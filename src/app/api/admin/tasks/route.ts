@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDatabaseAccess } from "@/lib/supabase/admin";
 import { logSupabaseError } from "@/lib/supabase/logging";
+import { writeActivityNotification } from "@/lib/notifications";
 
 export async function GET() {
   const access = await getAdminDatabaseAccess();
@@ -71,14 +72,49 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json();
   if (body.completionId) {
     const decision = String(body.decision ?? "");
+    const completionId = String(body.completionId);
+    const { data: completion, error: completionError } = await access.supabase
+      .from("user_task_completions")
+      .select("user_id,task_id,reward")
+      .eq("id", completionId)
+      .maybeSingle();
+    if (completionError) {
+      logSupabaseError("PATCH /api/admin/tasks notification completion lookup", completionError);
+    }
+
     const { data, error } = await access.supabase.rpc("review_task_completion", {
-      p_completion_id: String(body.completionId),
+      p_completion_id: completionId,
       p_decision: decision,
     });
     if (error) {
       logSupabaseError("PATCH /api/admin/tasks review_task_completion", error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    if (completion?.user_id) {
+      const approved = decision === "approved";
+      const eventId = `task:${completionId}:${decision}`;
+      await writeActivityNotification({
+        context: "PATCH /api/admin/tasks task review notification",
+        userId: completion.user_id,
+        title: approved ? "Task reward credited" : "Task submission reviewed",
+        message: approved
+          ? "Your task submission was approved and its reward has been credited to your wallet."
+          : "Your task submission was reviewed and was not approved.",
+        notificationType: "task_completed",
+        data: {
+          eventId,
+          completionId,
+          taskId: completion.task_id,
+          reward: Number(completion.reward),
+          decision,
+        },
+        idempotencyKey: { value: eventId },
+      });
+    } else {
+      console.error(`[PATCH /api/admin/tasks] Task review ${completionId} succeeded, but its owner could not be found for notification.`);
+    }
+
     return NextResponse.json({ submission: data });
   }
 
