@@ -179,6 +179,18 @@ export default function SupportPage() {
   }, [latestMessageId, loadingMessages]);
 
   useEffect(() => {
+    if (window.location.hash !== "#chatbot") return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById("chatbot")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
     let active = true;
 
     async function loadContacts() {
@@ -328,7 +340,7 @@ export default function SupportPage() {
           <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">
             We&apos;re here to help
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+          <p className="my-4 max-w-2xl w-84 text-[15px] leading-5.5 text-slate-400">
             Ask a question or connect with our support team. Your conversation
             stays here so you can follow up anytime.
           </p>
@@ -361,10 +373,10 @@ export default function SupportPage() {
             <Mail size={19} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-white">
+            <span className="block text-[15px] font-black text-white">
               Email support
             </span>
-            <span className="mt-1 block truncate text-xs text-slate-400">
+            <span className="mt-1 block truncate text-[13px] text-slate-400">
               {supportEmail}
             </span>
           </span>
@@ -385,10 +397,10 @@ export default function SupportPage() {
             <MessageCircle size={19} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-white">
+            <span className="block text-[15px] font-black text-white">
               WhatsApp
             </span>
-            <span className="mt-1 block truncate text-xs text-slate-400">
+            <span className="mt-1 block truncate text-[13px] text-slate-400">
               {supportWhatsappLink ? "Chat with support" : "Not configured"}
             </span>
           </span>
@@ -411,10 +423,10 @@ export default function SupportPage() {
             <Send size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-white">
+            <span className="block text-[15px] font-black text-white">
               Telegram
             </span>
-            <span className="mt-1 block truncate text-xs text-slate-400">
+            <span className="mt-1 block truncate text-[13px] text-slate-400">
               {supportTelegramLink ? "Chat with support" : "Not configured"}
             </span>
           </span>
@@ -427,7 +439,10 @@ export default function SupportPage() {
         </a>
       </section>
 
-      <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <section
+        id="chatbot"
+        className="scroll-mt-24 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]"
+      >
         <div className="overflow-hidden rounded-3xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 shadow-xl shadow-black/10">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E4A7A]/50 px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
@@ -476,12 +491,12 @@ export default function SupportPage() {
                       className={`mb-1.5 text-[10px] font-black uppercase tracking-[0.12em] ${message.role === "user" ? "text-[#075c43]" : message.senderRole === "human" ? "text-[#14E5A5]" : "text-[#60A5FA]"}`}
                     >
                       {message.role === "user"
-                        ? "You"
+                        ? ""
                         : message.senderRole === "human"
                           ? "Human support"
                           : "NnexoraPay assistant"}
                     </p>
-                    <p className="whitespace-pre-wrap text-sm leading-6">
+                    <p className="whitespace-pre-wrap text-[14px] leading-6">
                       {message.text}
                     </p>
                     <time
@@ -558,7 +573,7 @@ export default function SupportPage() {
                 <Send size={17} />
               </Button>
             </div>
-            <p className="mt-2 px-1 text-[10px] text-slate-500">
+            <p className="mt-2 px-1 text-[12px] text-slate-500">
               Press Enter to send. Replies will appear in this conversation.
             </p>
           </form>
@@ -566,7 +581,7 @@ export default function SupportPage() {
 
         <aside className="space-y-4">
           <section className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-5">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">
+            <p className="text-[12px] font-black uppercase tracking-[0.16em] text-slate-500">
               Conversation status
             </p>
             <div className="mt-4 flex items-start gap-3">
@@ -576,10 +591,10 @@ export default function SupportPage() {
                 {humanRequested ? <UserRound size={18} /> : <Bot size={18} />}
               </span>
               <div>
-                <p className={`text-sm font-black ${statusColor}`}>
+                <p className={`text-[15px] font-black ${statusColor}`}>
                   {statusText}
                 </p>
-                <p className="mt-1 text-xs leading-5 text-slate-400">
+                <p className="mt-1 text-[13px] leading-5 text-slate-400">
                   {humanStatus === "responding"
                     ? "An agent has joined. Their reply will be posted here."
                     : humanStatus === "waiting"

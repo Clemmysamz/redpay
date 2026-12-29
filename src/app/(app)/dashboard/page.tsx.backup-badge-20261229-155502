@@ -1,0 +1,475 @@
+﻿"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Gift,
+  KeyRound,
+  Landmark,
+  LoaderCircle,
+  Play,
+  Sparkles,
+  TrendingUp,
+  WalletCards,
+} from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import FirstLoginOnboarding from "@/components/FirstLoginOnboarding";
+import TapEarnRewardSummary from "@/components/TapEarnRewardSummary";
+import {
+  formatTapEarnDuration,
+  formatTapEarnMoney,
+  useTapEarnStatus,
+} from "@/hooks/use-tap-earn-status";
+import { toast } from "sonner";
+
+type DashboardData = {
+  profile: {
+    full_name: string;
+    username: string;
+    location: string | null;
+    account_status: string;
+  } | null;
+  email: string | null;
+  wallet: {
+    promotional_balance: number;
+    earned_balance: number;
+    pending_balance: number;
+  } | null;
+  transactions: Array<{
+    id: string;
+    transaction_type: string;
+    amount: number;
+    description: string;
+    status: string;
+    created_at: string;
+  }>;
+};
+const formatMoney = (value: number) =>
+  `â‚¦${Number(value ?? 0).toLocaleString("en-NG")}`;
+
+export default function DashboardPage() {
+  const {
+    status: tapEarnStatus,
+    loading: tapEarnLoading,
+    error: tapEarnError,
+    setError: setTapEarnError,
+    remainingSeconds: tapEarnRemainingSeconds,
+    loadStatus: loadTapEarnStatus,
+  } = useTapEarnStatus();
+  const [claimingTapEarnReward, setClaimingTapEarnReward] = useState(false);
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/me/overview")
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok)
+          throw new Error(body.error ?? "Could not load your dashboard");
+        setData(body);
+      })
+      .catch((loadError: unknown) => {
+        console.error(
+          "[Dashboard] Failed to load Supabase account data",
+          loadError,
+        );
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Could not load your dashboard",
+        );
+      });
+  }, []);
+
+  async function claimTapEarnReward() {
+    setClaimingTapEarnReward(true);
+    setTapEarnError("");
+    try {
+      const response = await fetch("/api/me/tap-earn", { method: "POST" });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.error ?? "Could not claim your reward");
+      }
+      toast.success(
+        `Reward claimed: ${formatTapEarnMoney(Number(body.claim?.amount))}`,
+      );
+      await loadTapEarnStatus();
+    } catch (claimError) {
+      const message =
+        claimError instanceof Error
+          ? claimError.message
+          : "Could not claim your reward";
+      setTapEarnError(message);
+      toast.error(message);
+      await loadTapEarnStatus();
+    } finally {
+      setClaimingTapEarnReward(false);
+    }
+  }
+
+  const canClaimTapEarnReward = Boolean(
+    tapEarnStatus?.enabled &&
+    tapEarnStatus.remainingToday > 0 &&
+    tapEarnRemainingSeconds === 0,
+  );
+  const tapEarnClaimLabel = tapEarnLoading
+    ? "Checking rewardâ€¦"
+    : tapEarnError
+      ? "Status unavailable"
+      : !tapEarnStatus?.enabled
+        ? "Rewards paused"
+        : tapEarnStatus.remainingToday === 0
+          ? "Daily limit reached"
+          : tapEarnRemainingSeconds > 0
+            ? `Ready in ${formatTapEarnDuration(tapEarnRemainingSeconds)}`
+            : "Claim reward";
+
+  const name = data?.profile?.full_name || data?.email || "NnexoraPay member";
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
+  const money = data?.wallet;
+  const totalEarnings = money
+    ? Number(money.earned_balance ?? 0) + Number(money.promotional_balance ?? 0)
+    : null;
+
+  return (
+    <div className="space-y-5">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/20 bg-red-400/10 p-4 text-sm font-bold text-red-200"
+        >
+          {error}
+        </p>
+      )}
+      <section className="flex items-start justify-between my-4">
+        <Link href="/profile" className="flex items-center gap-3">
+          <Avatar className="h-12 w-12 border border-[#2DD4BF]/30 bg-[#0B1E3F]">
+            <AvatarFallback className="bg-[#0B1E3F] text-sm font-black text-[#14E5A5]">
+              {initials || "NP"}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
+              Your account
+            </p>
+            <h1 className="text-xl font-black text-white">{name}</h1>
+            <p className="text-xs text-slate-500">
+              {data?.profile?.location ||
+                data?.profile?.username ||
+                "Account overview"}
+              {data?.profile?.account_status
+                ? ` Â· ${data.profile.account_status} account`
+                : ""}
+            </p>
+          </div>
+        </Link>
+        <div className="flex items-center gap-2">
+          {data?.profile && <FirstLoginOnboarding />}
+          {/* <Link
+            href="/notifications"
+            aria-label="Notifications"
+            className="grid h-11 w-11 place-items-center rounded-full border border-[#1E4A7A] bg-[#0B1E3F] text-slate-200"
+          >
+            <Bell size={19} />
+          </Link> */}
+        </div>
+      </section>
+
+      <section className="flex my-4 items-center justify-between gap-2 rounded-[24px] bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
+            <KeyRound size={15} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-black text-white">
+              Get your Nnexora Key
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Browse available keys and choose one that fits.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/keys"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#14E5A5] px-2.5 py-1.5 text-[10px] font-black text-[#020B1A] transition hover:bg-[#2ff0b6]"
+        >
+          <p className="text-[10px]">get key</p>
+          <ArrowUpRight size={13} />
+        </Link>
+      </section>
+
+      <section className="grid gap-4">
+        <div className="overflow-hidden rounded-[30px] border border-[#1E4A7A]/70 bg-gradient-to-br from-[#0E234A] to-[#0B1E3F] p-5 text-white">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-300">
+              Total earnings
+            </p>
+            <WalletCards size={22} className="text-[#ffd166]" />
+          </div>
+          <p className="mt-3 text-4xl font-black tracking-tight">
+            {totalEarnings !== null ? formatMoney(totalEarnings) : "â€”"}
+          </p>
+          <p className="mt-2 text-xs text-slate-300">
+            Earned and promotional balances combined.
+          </p>
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                Earned balance
+              </p>
+              <p className="mt-1 text-lg font-black text-emerald-300">
+                {money ? formatMoney(Number(money.earned_balance)) : "â€”"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                Promotional balance
+              </p>
+              <p className="mt-1 text-lg font-black">
+                {money ? formatMoney(Number(money.promotional_balance)) : "â€”"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="grid gap-2 lg:grid-cols-2">
+        <div className="rounded-[24px] border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-5 sm:p-4">
+          <TapEarnRewardSummary
+            status={tapEarnStatus}
+            loading={tapEarnLoading}
+            remainingSeconds={tapEarnRemainingSeconds}
+          />
+          {tapEarnError && (
+            <p
+              role="alert"
+              className="mt-2 rounded-lg border border-red-400/20 bg-red-400/10 p-2 text-xs font-bold text-red-200"
+            >
+              {tapEarnError}
+            </p>
+          )}
+          {/* <p className="mt-3 text-xs text-slate-400">
+            {tapEarnError
+              ? "Tap & Earn status is unavailable."
+              : tapEarnLoading
+              ? "Checking Tap & Earn availabilityâ€¦"
+              : !tapEarnStatus?.enabled
+                ? "Tap & Earn is currently paused."
+                : tapEarnStatus.remainingToday === 0
+                  ? "You have reached today's claim limit."
+                  : tapEarnRemainingSeconds === 0
+                    ? "Your reward is ready to claim."
+                    : "Your next claim will be ready when the timer ends."}
+          </p> */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => void claimTapEarnReward()}
+              disabled={
+                tapEarnLoading ||
+                claimingTapEarnReward ||
+                !canClaimTapEarnReward
+              }
+              className="h-11 w-full rounded-[20px] bg-[#14E5A5] text-sm font-black text-[#020B1A] transition hover:bg-[#2ff0b6] disabled:bg-slate-700 disabled:text-slate-400 sm:w-auto sm:min-w-44"
+            >
+              {claimingTapEarnReward ? (
+                <>
+                  <LoaderCircle size={17} className="mr-2 animate-spin" />
+                  Claiming rewardâ€¦
+                </>
+              ) : (
+                tapEarnClaimLabel
+              )}
+            </Button>
+            {/* <Link
+              href="/tap-earn"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#14E5A5] hover:text-[#5df0c0]"
+            >
+              View claim history
+              <ChevronRight size={15} />
+            </Link> */}
+          </div>
+        </div>
+      </section>
+      {/* <section className="rounded-xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-3 sm:p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
+              <ShieldCheck size={18} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                Membership
+              </p>
+              <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                <p className="truncate text-sm font-black text-white">
+                  {membershipLabel}
+                </p>
+                {membership && !membershipLoading && !membershipError && (
+                  <Badge className="shrink-0 border border-[#14E5A5]/20 bg-[#14E5A5]/10 px-2 py-0 text-[10px] text-[#14E5A5]">
+                    Active
+                  </Badge>
+                )}
+              </div>
+            </div>
+          </div>
+          <Link
+            href="/upgrade"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#14E5A5]/30 px-2.5 py-2 text-[11px] font-black text-[#14E5A5] transition hover:bg-[#14E5A5]/10"
+          >
+            {membership ? "View plans" : "Explore plans"}
+            <ArrowUpRight size={13} />
+          </Link>
+        </div>
+        {membershipError && (
+          <p role="alert" className="mt-2 text-xs text-red-200">
+            {membershipError}
+          </p>
+        )}
+      </section> */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          {
+            label: "Withdraw",
+            detail: "Cash out",
+            href: "/withdraw",
+            icon: Landmark,
+            color: "text-[#818CF8]",
+            bg: "bg-[#6366F1]/10",
+          },
+          {
+            label: "How it works",
+            detail: "Watch updates and guides",
+            href: "/videos",
+            icon: Play,
+            color: "text-[#60A5FA]",
+            bg: "bg-[#2563EB]/10",
+          },
+          {
+            label: "Tasks",
+            detail: "Earn daily",
+            href: "/tasks",
+            icon: Gift,
+            color: "text-[#14E5A5]",
+            bg: "bg-[#14E5A5]/10",
+          },
+          {
+            label: "Spin & Win",
+            detail: "Open Spin &amp; Win",
+            href: "/spin",
+            icon: Sparkles,
+            color: "text-[#14E5A5]",
+            bg: "bg-[#14E5A5]/10",
+          },
+          {
+            label: "Investment Plans",
+            detail: "Explore opportunities",
+            href: "/investments",
+            icon: TrendingUp,
+            color: "text-[#FBBF24]",
+            bg: "bg-[#F59E0B]/10",
+          },
+          {
+            label: "Upgrade",
+            detail: "Raise limits",
+            href: "/upgrade",
+            icon: ArrowUpRight,
+            color: "text-[#FBBF24]",
+            bg: "bg-[#F59E0B]/10",
+          },
+          // {
+          //   label: "Referral",
+          //   detail: "Invite friends",
+          //   href: "/referrals",
+          //   icon: UserRound,
+          //   color: "text-[#60A5FA]",
+          //   bg: "bg-[#2563EB]/10",
+          // },
+          // {
+          //   label: "Support",
+          //   detail: "Get help",
+          //   href: "/support",
+          //   icon: ShieldCheck,
+          //   color: "text-[#2DD4BF]",
+          //   bg: "bg-[#2DD4BF]/10",
+          // },
+        ].map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            className="rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90 p-4 transition hover:-translate-y-0.5 hover:border-[#14E5A5]/40"
+          >
+            <div
+              className={`grid h-9 w-9 place-items-center rounded-xl ${item.bg} ${item.color}`}
+            >
+              <item.icon size={18} />
+            </div>
+            <p className="mt-3 text-sm font-black text-white">{item.label}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{item.detail}</p>
+          </Link>
+        ))}
+      </section>
+      <section className="overflow-hidden rounded-2xl border border-[#1E4A7A]/70 bg-[#0B1E3F]/90">
+        <div className="flex items-center justify-between border-b border-[#1E4A7A]/50 px-5 py-4">
+          <h2 className="font-black text-white">Recent activity</h2>
+          <Link
+            href="/history"
+            className="flex items-center text-xs font-black text-[#14E5A5]"
+          >
+            View all <ChevronRight size={14} />
+          </Link>
+        </div>
+        {data?.transactions.length ? (
+          <div className="divide-y divide-[#1E4A7A]/40">
+            {data.transactions.map((transaction) => {
+              const incoming = !/(withdraw|debit|purchase|fee)/i.test(
+                transaction.transaction_type,
+              );
+              const Icon = incoming ? ArrowDownLeft : ArrowUpRight;
+              return (
+                <div
+                  key={transaction.id}
+                  className="flex items-center gap-3 px-5 py-4"
+                >
+                  <div
+                    className={`grid h-10 w-10 place-items-center rounded-full ${incoming ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}
+                  >
+                    <Icon size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black text-white">
+                      {transaction.description}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      {new Date(transaction.created_at).toLocaleDateString()} Â·{" "}
+                      {transaction.status}
+                    </p>
+                  </div>
+                  <p className="text-sm font-black text-white">
+                    {incoming ? "+" : "âˆ’"}
+                    {formatMoney(Number(transaction.amount))}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="px-5 py-10 text-center text-sm text-slate-400">
+            {data
+              ? "No wallet activity recorded yet."
+              : "Loading wallet activityâ€¦"}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+

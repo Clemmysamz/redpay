@@ -145,7 +145,7 @@ export default function RegisterPage() {
               <div className="sm:col-span-2"><label htmlFor="register-referral" className="mb-2 block text-xs font-bold text-slate-300">Referral code <span className="font-normal text-slate-500">(optional)</span></label><Input id="register-referral" ref={referralInput} placeholder="Enter a referral code" className="h-11 border-[#1E4A7A] bg-[#07172f] text-white" /></div>
             </div>
             <Button disabled={submitting} className="mt-6 h-12 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6] disabled:opacity-60">
-              {submitting ? "Creating account…" : <>Create account <ArrowRight size={17} className="ml-2" /></>}
+              {submitting ? "Signing you up…" : <>Create account <ArrowRight size={17} className="ml-2" /></>}
             </Button>
           </form>
           <p className="mt-5 border-t border-[#1E4A7A]/60 pt-5 text-center text-sm text-slate-400">Already have an account? <Link href="/login" className="font-black text-[#14E5A5] hover:text-[#5df0c0]">Sign in</Link></p>

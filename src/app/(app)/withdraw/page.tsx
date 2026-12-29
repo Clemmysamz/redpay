@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Banknote,
   Building2,
   Check,
   Clock3,
   Copy,
   KeyRound,
+  LoaderCircle,
   ShieldAlert,
   ShieldCheck,
   Upload,
@@ -108,8 +108,13 @@ const withdrawalBanks = [
 ] as const;
 
 export default function WithdrawPage() {
-  const stepLabels = ["Key", "Bank", "Membership", "Account", "Fee payment"];
   const [step, setStep] = useState(1);
+  const [stepTransition, setStepTransition] = useState<{
+    active: boolean;
+    message: string;
+    description: string;
+  }>({ active: false, message: "", description: "" });
+  const stepTransitionTimer = useRef<number | null>(null);
   const [paymentWarningOpen, setPaymentWarningOpen] = useState(false);
   const [key, setKey] = useState("");
   const [keyStatus, setKeyStatus] = useState("");
@@ -151,6 +156,49 @@ export default function WithdrawPage() {
       : Math.round(
           ((numericAmount * feePercent) / 100 + Number.EPSILON) * 100,
         ) / 100;
+
+  useEffect(() => {
+    return () => {
+      if (stepTransitionTimer.current !== null) {
+        window.clearTimeout(stepTransitionTimer.current);
+      }
+    };
+  }, []);
+
+  function transitionToStep(
+    nextStep: number,
+    message: string,
+    description: string,
+  ) {
+    if (stepTransitionTimer.current !== null) {
+      window.clearTimeout(stepTransitionTimer.current);
+    }
+
+    setStepTransition({ active: true, message, description });
+    stepTransitionTimer.current = window.setTimeout(() => {
+      setStep(nextStep);
+      setStepTransition({ active: false, message: "", description: "" });
+      stepTransitionTimer.current = null;
+    }, 4500);
+  }
+
+  function completeSubmission() {
+    if (stepTransitionTimer.current !== null) {
+      window.clearTimeout(stepTransitionTimer.current);
+    }
+
+    setStepTransition({
+      active: true,
+      message: "Confirming your withdrawal submission…",
+      description:
+        "Please wait while we confirm your payment proof and submit the withdrawal…",
+    });
+    stepTransitionTimer.current = window.setTimeout(() => {
+      setSubmitted(true);
+      setStepTransition({ active: false, message: "", description: "" });
+      stepTransitionTimer.current = null;
+    }, 3000);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -439,7 +487,7 @@ export default function WithdrawPage() {
       }
 
       setPendingProofRequest(null);
-      setSubmitted(true);
+      completeSubmission();
       toast.success("Withdrawal request and fee proof submitted.");
       try {
         await refreshHistory();
@@ -467,7 +515,7 @@ export default function WithdrawPage() {
     try {
       await uploadFeeProof(pendingProofRequest.id, feeFile);
       setPendingProofRequest(null);
-      setSubmitted(true);
+      completeSubmission();
       toast.success(
         "Fee proof uploaded. Your withdrawal request is under review.",
       );
@@ -493,12 +541,35 @@ export default function WithdrawPage() {
 
   return (
     <div className="space-y-5">
+      {stepTransition.active && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[100] grid min-h-dvh place-items-center bg-[#020B1A]/95 px-6 backdrop-blur-md"
+        >
+          <div className="flex max-w-sm flex-col items-center text-center">
+            <span className="grid size-16 place-items-center rounded-full border border-[#14E5A5]/30 bg-[#14E5A5]/10 text-[#14E5A5]">
+              <LoaderCircle size={32} className="animate-spin" aria-hidden="true" />
+            </span>
+            <p className="mt-5 text-lg font-black text-white">
+              {stepTransition.message}
+            </p>
+            <p className="mt-2 text-sm text-slate-400">
+              {stepTransition.description}
+            </p>
+          </div>
+        </div>
+      )}
       <PaymentWarningDialog
         open={paymentWarningOpen}
         onOpenChange={setPaymentWarningOpen}
         onContinue={() => {
-          setStep(5);
           setPaymentWarningOpen(false);
+          transitionToStep(
+            5,
+            "Preparing withdrawal details…",
+            "Please wait while we confirm your account details and payment setup…",
+          );
         }}
       />
       <section className="relative overflow-hidden rounded-3xl  bg-gradient-to-br from-[#102954] via-[#0B1E3F] to-[#07172f] p-4 sm:p-6">
@@ -684,7 +755,13 @@ export default function WithdrawPage() {
                 ) : (
                   <Button
                     disabled={!keyValid}
-                    onClick={() => setStep(2)}
+                    onClick={() =>
+                      transitionToStep(
+                        2,
+                        "Verifying withdrawal key…",
+                        "Please wait while we verify your key and account access…",
+                      )
+                    }
                     className="h-12 rounded-[20px] bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
                   >
                     Continue
@@ -815,7 +892,13 @@ export default function WithdrawPage() {
                     !accountName.trim() ||
                     accountNumber.length !== 10
                   }
-                  onClick={() => setStep(3)}
+                  onClick={() =>
+                    transitionToStep(
+                      3,
+                      "Checking bank details…",
+                      "Please wait while we check and secure your payout bank details…",
+                    )
+                  }
                   className="h-12 rounded-[20px] flex-1 bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
                 >
                   Place Withdrwawal
@@ -906,7 +989,13 @@ export default function WithdrawPage() {
                   disabled={
                     membershipLoading || Boolean(membershipError) || !premium
                   }
-                  onClick={() => setStep(4)}
+                  onClick={() =>
+                    transitionToStep(
+                      4,
+                      "Confirming membership eligibility…",
+                      "Please wait while we confirm your membership eligibility…",
+                    )
+                  }
                   className="h-12 flex-1 rounded-[20px] bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
                 >
                   Review Your account details

@@ -102,7 +102,7 @@ export default function LoginPage() {
               <Input id="login-password" required type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="h-12 border-[#1E4A7A] bg-[#07172f] text-white" />
             </div>
             <Button disabled={submitting} className="mt-2 h-12 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6] disabled:opacity-60">
-              {submitting ? "Signing in…" : <>Sign in <ArrowRight size={17} className="ml-2" /></>}
+              {submitting ? "Logging you in…" : <>Sign in <ArrowRight size={17} className="ml-2" /></>}
             </Button>
           </form>
           <p className="mt-6 border-t border-[#1E4A7A]/60 pt-5 text-center text-sm text-slate-400">New to NnexoraPay? <Link href="/register" className="font-black text-[#14E5A5] hover:text-[#5df0c0]">Create an account</Link></p>

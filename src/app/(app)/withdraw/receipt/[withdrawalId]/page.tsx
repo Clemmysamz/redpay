@@ -9,6 +9,7 @@ import {
   Building2,
   CheckCircle2,
   Clock3,
+  Headset,
   ShieldAlert,
 } from "lucide-react";
 
@@ -275,6 +276,31 @@ export default function WithdrawalReceiptPage() {
               </p>
             </div>
           )}
+
+          <div className="rounded-xl border border-[#14E5A5]/20 bg-[#14E5A5]/5 p-4">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#14E5A5]/10 text-[#14E5A5]">
+                <Headset size={19} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-black text-white">
+                  Need help with this withdrawal?
+                </p>
+                <p className="mt-1 text-sm leading-6 text-slate-400">
+                  If you have an issue with this withdrawal, your funds were not
+                  credited, or approval is taking too long, reach out to an admin
+                  in the support chat.
+                </p>
+                <Link
+                  href="/support#chatbot"
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#14E5A5]/30 bg-[#14E5A5]/10 px-3 py-2 text-xs font-black text-[#14E5A5] transition hover:bg-[#14E5A5]/15"
+                >
+                  <Headset size={15} aria-hidden="true" />
+                  Contact admin
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
