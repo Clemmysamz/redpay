@@ -525,7 +525,7 @@ export default function UpgradePage() {
                     >
                       <Crown size={19} />
                     </div>
-                    {badgeLabel && (
+                    {isActivePlan && badgeLabel === "Active" && (
                       <Badge className={`border ${badgeTone}`}>
                         {badgeLabel}
                       </Badge>

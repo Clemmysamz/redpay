@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDatabaseAccess } from "@/lib/supabase/admin";
 import { logSupabaseError } from "@/lib/supabase/logging";
-import { writeActivityNotification } from "@/lib/notifications";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,35 +77,6 @@ export async function POST(request: NextRequest) {
           : `Could not review this ${paymentType === "access-key" ? "access-key" : "membership"} payment`,
       ...diagnostic,
     }, { status });
-  }
-
-  const paymentTable = paymentType === "access-key" ? "access_key_payments" : "payment_submissions";
-  const { data: paymentOwner, error: ownerError } = await access.supabase
-    .from(paymentTable)
-    .select("user_id")
-    .eq("id", submissionId)
-    .maybeSingle();
-
-  if (ownerError) {
-    logSupabaseError(`POST /api/admin/payments/approve ${paymentTable} notification owner`, ownerError);
-  } else if (!paymentOwner?.user_id) {
-    console.error(`[POST /api/admin/payments/approve] Review succeeded, but the payment owner could not be found for ${submissionId}.`);
-  } else {
-    const paymentLabel = paymentType === "access-key" ? "access-key" : "membership";
-    const eventId = `payment:${paymentType}:${submissionId}:${decision}`;
-    await writeActivityNotification({
-      context: `POST /api/admin/payments/approve ${paymentType} notification`,
-      userId: paymentOwner.user_id,
-      title: decision === "approved" ? "Payment approved" : "Payment rejected",
-      message: `Your ${paymentLabel} payment was ${decision}.`,
-      notificationType: decision === "approved" ? "payment_approved" : "payment_rejected",
-      data: {
-        eventId,
-        paymentId: submissionId,
-        paymentType,
-      },
-      idempotencyKey: { value: eventId },
-    });
   }
 
   return NextResponse.json({ status: decision, result: data });

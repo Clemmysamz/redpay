@@ -100,6 +100,16 @@ export default function KeysPage() {
     }
   }
 
+  async function copyAccountNumber(accountNumber: string) {
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      toast.success("Account number copied");
+    } catch (error) {
+      console.error("[Keys] Account number copy failed", error);
+      toast.error("Clipboard access is unavailable");
+    }
+  }
+
   async function submitProof() {
     if (!selectedProduct || selectedProduct.price === null || !file) {
       toast.error("Choose a key and upload a payment screenshot.");
@@ -274,43 +284,94 @@ export default function KeysPage() {
               <div className="border-b border-[#1E4A7A]/70 bg-gradient-to-br from-[#102954] to-[#0B1E3F] p-5 pr-14 sm:p-6">
                 <DialogHeader>
                   <DialogTitle className="text-xl font-black text-white">Submit payment proof</DialogTitle>
-                  <DialogDescription className="mt-1 text-slate-400">Review your selected key and provide the transfer details below.</DialogDescription>
+                  <DialogDescription className="mt-1 text-slate-400 text-[14px]">Review your selected key and provide the transfer details below.</DialogDescription>
                 </DialogHeader>
                 <button onClick={() => setSelected(null)} aria-label="Close payment dialog" className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-xl border border-[#1E4A7A] text-slate-300 transition hover:bg-white/5 hover:text-white">
                   <X size={18} />
                 </button>
-                <div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-[#1E4A7A]/70 bg-[#07172f]/70 p-3 sm:p-4">
-                  <div><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Key type</p><p className="mt-1 text-xs font-black text-white sm:text-sm">{selectedProduct.name}</p></div>
-                  <div><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Amount</p><p className="mt-1 text-xs font-black text-[#14E5A5] sm:text-sm">{selectedProduct.price !== null ? `₦${Number(selectedProduct.price).toLocaleString("en-NG")}` : "Not configured"}</p></div>
-                  <div><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Validity</p><p className="mt-1 text-xs font-black text-white sm:text-sm">{selectedProduct.validity || "Not specified"}</p></div>
+                <div className="mt-5 flex justify-between gap-2 rounded-[20px] border border-[#1E4A7A]/10 bg-[#07172f]/70 p-5 sm:p-4">
+                  <div><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Key type</p><p className="mt-1 text-[14px] font-black text-white sm:text-sm">{selectedProduct.name}</p></div>
+                  <div><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Amount</p><p className="mt-1 text-[14px] font-black text-[#14E5A5] sm:text-sm">{selectedProduct.price !== null ? `₦${Number(selectedProduct.price).toLocaleString("en-NG")}` : "Not configured"}</p></div>
+                  <div><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Validity</p><p className="mt-1 text-[14px] font-black text-white sm:text-sm">{selectedProduct.validity || "Not specified"}</p></div>
                 </div>
               </div>
 
               <div className="space-y-4 p-5 sm:p-6">
                 <div>
-                  <h3 className="text-sm font-black text-white">Transfer to an official account</h3>
+                  <h3 className="text-[16px] font-600 text-white/80">
+                    Transfer to an official account
+                  </h3>
                   {accounts.length ? (
-                    <div className="mt-3 space-y-3">
+                    <div className="mt-3 space-y-2">
                       {accounts.map((account) => (
-                        <div key={account.account_number} className="rounded-xl border border-[#1E4A7A]/60 bg-[#07172f] p-4 text-sm">
-                          <p className="font-black text-white">{account.bank_name}</p>
-                          <p className="mt-1 text-slate-300">{account.account_name} <span className="text-slate-500">·</span> {account.account_number}</p>
-                          <p className="mt-1 text-xs text-slate-500">{account.payment_purpose}</p>
+                        <div
+                          key={account.account_number}
+                          className="rounded-[20px] border flex flex-col gap-2.5 border-[#1E4A7A]/50 bg-[#07172f] px-6 py-7 text-sm"
+                        >
+                          <span className="flex justify-between">
+                            <p className="text-[14px] text-white/70">Bank</p>
+                            <p className="font-700 text-[17px] text-white">
+                              {account.bank_name}
+                            </p>
+                          </span>
+                          <span className="flex justify-between">
+                            <p className="text-[14px] text-white/70">
+                              Account Name
+                            </p>
+                            <p className="font-700 text-[17px] text-white">
+                              {account.account_name}
+                            </p>
+                          </span>
+                          <span className="flex items-center justify-between gap-2">
+                            <p className="text-[14px] text-white/70">
+                              Account Number
+                            </p>
+                            <span className="flex items-center gap-2">
+                              <p className="font-black text-[18px] text-white">
+                                {account.account_number}
+                              </p>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  void copyAccountNumber(account.account_number)
+                                }
+                                className="h-7 gap-1 px-2 text-xs"
+                              >
+                                <Copy size={13} />
+                                Copy
+                              </Button>
+                            </span>
+                          </span>
+                          {/* <p className="mt-1 text-[18px] text-slate-300">
+                            {account.account_name}
+                            <span className="mx-1 text-slate-500">·</span>
+                            <span className="font-mono">
+                              {account.account_number}
+                            </span>
+                          </p> */}
+                          {/* <p className="mt-1 text-[18px] text-slate-500">
+                            {account.payment_purpose}
+                          </p> */}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">Official key payment accounts have not been configured yet.</p>
+                    <p className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">
+                      Official key payment accounts have not been
+                      configured yet.
+                    </p>
                   )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
+                  {/* <div>
+                    <Label htmlFor="payment-reference" className="mt-3 text-[15px] font-bold text-slate-300">Payment reference (optional)</Label>
+                    <Input id="payment-reference" className="h-12  rounded-[20px] px-6 mt-2.5 border-[#1E4A7A] bg-[#07172f] text-white" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference" />
+                  </div> */}
                   <div>
-                    <Label htmlFor="payment-reference" className="text-xs font-bold text-slate-300">Payment reference (optional)</Label>
-                    <Input id="payment-reference" className="mt-2 border-[#1E4A7A] bg-[#07172f] text-white" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Bank transfer reference" />
-                  </div>
-                  <div>
-                    <Label htmlFor="payment-proof" className="text-xs font-bold text-slate-300">Payment screenshot</Label>
+                    <Label htmlFor="payment-proof" className="text-[15px] font-bold text-slate-300">Payment screenshot</Label>
                     <label htmlFor="payment-proof" className="mt-2 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#1E4A7A] bg-[#07172f] px-3 py-2 text-center text-xs font-bold text-slate-300 transition hover:border-[#14E5A5]/50">
                       <Upload size={17} className="shrink-0 text-[#14E5A5]" />
                       <span className="max-w-[180px] truncate">{file?.name ?? "Choose image or PDF"}</span>
@@ -318,7 +379,7 @@ export default function KeysPage() {
                     </label>
                   </div>
                 </div>
-                <Button onClick={submitProof} disabled={submitting} className="h-11 w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6] disabled:opacity-60">
+                <Button onClick={submitProof} disabled={submitting} className="h-12 rounded-[20px] w-full bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6] disabled:opacity-60">
                   {submitting ? "Submitting…" : "Submit for verification"}
                 </Button>
               </div>

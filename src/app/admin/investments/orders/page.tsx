@@ -19,21 +19,6 @@ function statusLabel(status: string) {
   return status.replaceAll("_", " ");
 }
 
-async function notifyInvestmentDecision(orderId: string, decision: "approve" | "reject") {
-  try {
-    const response = await fetch("/api/admin/investments/orders/notification", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, decision }),
-    });
-    if (!response.ok) {
-      console.error("[Admin investment orders] Investment decision succeeded, but its notification could not be saved.", response.status);
-    }
-  } catch (notificationError: unknown) {
-    console.error("[Admin investment orders] Investment decision succeeded, but its notification request failed.", notificationError);
-  }
-}
-
 export default function AdminInvestmentOrdersPage() {
   const client = useMemo(() => createClient(), []);
   const [orders, setOrders] = useState<InvestmentOrder[]>([]);
@@ -114,14 +99,23 @@ export default function AdminInvestmentOrdersPage() {
     setProcessingId(activeOrder.id);
     try {
       if (actionMode === "approve" || actionMode === "reject") {
-        const { error: rpcError } = await client.rpc("admin_review_investment_order", {
-          p_order_id: activeOrder.id,
-          p_approve: actionMode === "approve",
-          p_note: note.trim() || null,
-        });
+        const { data: reviewResult, error: rpcError } = await client.rpc(
+          "admin_review_investment_order",
+          {
+            p_order_id: activeOrder.id,
+            p_approve: actionMode === "approve",
+            p_note: note.trim() || null,
+          },
+        );
         if (rpcError) throw rpcError;
-        await notifyInvestmentDecision(activeOrder.id, actionMode);
-        toast.success(actionMode === "approve" ? "Investment payment approved." : "Investment payment rejected.");
+        if (!reviewResult) {
+          throw new Error("The investment review did not return a result.");
+        }
+        toast.success(
+          actionMode === "approve"
+            ? "Investment payment approved and customer notified."
+            : "Investment payment rejected and customer notified.",
+        );
       } else {
         const { error: rpcError } = await client.rpc("admin_settle_investment_order", {
           p_order_id: activeOrder.id,

@@ -31,10 +31,6 @@ function spinTokenFor(userId: string) {
   return { key, token };
 }
 
-function validColor(color: string) {
-  return /^#[0-9A-Fa-f]{6}$/.test(color) ? color : "#2563EB";
-}
-
 function rewardText(
   entry: Pick<
     SpinHistoryEntry,
@@ -158,22 +154,51 @@ export default function SpinPage() {
   const spinsRemaining = standardRemaining + bonusRemaining;
   const gameEnabled = Boolean(settings?.is_enabled && options.length);
   const segmentAngle = options.length ? 360 / options.length : 360;
+  const wheelColors = [
+    "#174B72",
+    "#55358A",
+    "#087D78",
+    "#A45C20",
+    "#304D9A",
+    "#8B376B",
+    "#16705C",
+    "#65469E",
+    "#96651E",
+    "#245B87",
+  ];
   const wheelGradient = options.length
-    ? `conic-gradient(${options.map((option, index) => `${validColor(option.color)} ${index * segmentAngle}deg ${(index + 1) * segmentAngle}deg`).join(", ")})`
-    : "conic-gradient(#1E4A7A 0deg 360deg)";
+    ? `conic-gradient(${options
+        .map(
+          (_, index) => {
+            const start = index * segmentAngle;
+            const end = (index + 1) * segmentAngle;
+            return `${wheelColors[index % wheelColors.length]} ${start}deg ${end}deg`;
+          },
+        )
+        .join(", ")})`
+    : "conic-gradient(#174B72 0deg 360deg)";
 
   async function refreshPlayerStateAfterSpin() {
+    if (!client) {
+      setSpinning(false);
+      return;
+    }
+
     try {
-      await loadData();
+      const { data: state, error: stateError } = await client
+        .from("spin_user_state")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (stateError) throw stateError;
+
+      setUserState(state as SpinUserState | null);
+      setLoadedAt(Date.now());
+      setError("");
     } catch (refreshError) {
       console.error(
-        "[Spin & Win] Failed to refresh player state after a spin",
+        "[Spin & Win] Failed to update player state after a spin",
         refreshError,
-      );
-      setError(
-        refreshError instanceof Error
-          ? refreshError.message
-          : "The spin completed, but your game state could not be refreshed.",
       );
       toast.error(
         "The spin completed, but your game state could not be refreshed.",
@@ -280,7 +305,7 @@ export default function SpinPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 p-2">
       <header>
         <h1 className="text-2xl font-black text-white sm:text-3xl">
           Spin &amp; Win
@@ -322,50 +347,33 @@ export default function SpinPage() {
             </p>
           )}
 
-          <section className="mx-auto w-full max-w-xl">
-            <div className="rounded-3xl border border-[#1E4A7A]/50 bg-[#04142E]/80 p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Spins left
-                  </p>
-                  <p className="mt-1 text-3xl font-black text-white">
-                    {spinsRemaining}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <div className="rounded-lg bg-[#14E5A5]/10 px-2.5 py-1.5 text-center">
-                    <p className="text-[9px] font-black uppercase text-[#14E5A5]">
-                      Standard
-                    </p>
-                    <p className="text-sm font-black text-white">
-                      {standardRemaining}
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-[#8B5CF6]/10 px-2.5 py-1.5 text-center">
-                    <p className="text-[9px] font-black uppercase text-[#C4B5FD]">
-                      Bonus
-                    </p>
-                    <p className="text-sm font-black text-white">
-                      {bonusRemaining}
-                    </p>
+          <section className="mx-auto grid w-full max-w-5xl items-center gap-6 md:grid-cols-[minmax(0,1fr)_260px] md:gap-10">
+            <div className="relative mt-10 mx-auto w-80 max-w-[420px]">
+              <div className="relative mx-auto aspect-square w-full">
+                <div className="absolute inset-0 rounded-full border-[3px] border-[#14E5A5] p-[7px] shadow-[0_0_35px_rgba(20,229,165,0.14),0_12px_35px_rgba(0,0,0,0.35)]">
+                  <div className="h-full w-full rounded-full border border-[#9FF5DB]/40 p-[5px]">
+                    <div className="h-full w-full rounded-full border border-white/10" />
                   </div>
                 </div>
-              </div>
 
-              <div className="relative mx-auto mt-6 aspect-square w-full max-w-[360px]">
-                <div className="absolute -top-2 left-1/2 z-20 -translate-x-1/2 border-x-[12px] border-t-[20px] border-x-transparent border-t-[#FBBF24] drop-shadow-lg" />
+                <div className="absolute -top-2 left-1/2 z-40 -translate-x-1/2">
+                  <div className="relative flex flex-col items-center">
+                    <div className="h-0 w-0 border-x-[15px] border-t-[29px] border-x-transparent border-t-[#F4C96B] drop-shadow-[0_4px_8px_rgba(244,201,107,0.55)]" />
+                    <div className="-mt-[5px] size-3 rounded-full border-2 border-[#FFF1C5] bg-[#D5A94D]" />
+                  </div>
+                </div>
+
                 <div
                   onTransitionEnd={finishAnimation}
                   role="group"
                   aria-label="Spin wheel outcomes"
-                  className="absolute inset-2 rounded-full border-[8px] border-[#0B1E3F] shadow-[0_0_35px_rgba(20,229,165,0.16)]"
+                  className="absolute inset-[17px] overflow-hidden rounded-full border-[3px] border-[#14E5A5]/80 shadow-[inset_0_0_30px_rgba(0,0,0,0.35)]"
                   style={{
                     background: wheelGradient,
                     transform: `rotate(${rotation}deg)`,
                     transition:
                       spinning && pendingResult
-                        ? "transform 4.5s cubic-bezier(0.12,0.72,0.12,1)"
+                        ? "transform 4.8s cubic-bezier(0.12,0.72,0.12,1)"
                         : "none",
                   }}
                 >
@@ -373,57 +381,79 @@ export default function SpinPage() {
                     <span
                       key={`divider-${option.id}`}
                       aria-hidden="true"
-                      className="absolute left-1/2 top-1/2 h-px w-1/2 origin-left bg-white/45"
+                      className="absolute left-1/2 top-1/2 h-px w-1/2 origin-left bg-white/25"
                       style={{
                         transform: `rotate(${-90 + index * segmentAngle}deg)`,
                       }}
                     />
                   ))}
+
                   {options.map((option, index) => {
                     const angle =
                       ((index + 0.5) * segmentAngle - 90) * (Math.PI / 180);
-                    const labelRadius = options.length >= 10 ? 35 : 34;
+                    const radius = 34;
                     const labelWidth =
                       options.length >= 10
                         ? "18%"
                         : options.length >= 7
-                          ? "22%"
+                          ? "23%"
                           : options.length >= 5
-                            ? "26%"
-                            : "30%";
-                    const left = 50 + Math.cos(angle) * labelRadius;
-                    const top = 50 + Math.sin(angle) * labelRadius;
+                            ? "27%"
+                            : "32%";
+                    const left = 50 + Math.cos(angle) * radius;
+                    const top = 50 + Math.sin(angle) * radius;
+                    const labelTilt = index % 2 === 0 ? -38 : 38;
 
                     return (
                       <div
                         key={option.id}
-                        className="absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-md text-center leading-tight text-black drop-shadow-md"
+                        className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
                         style={{
                           left: `${left}%`,
                           top: `${top}%`,
                           width: labelWidth,
                         }}
                       >
-                        <p
-                          className={`truncate font-black ${
-                            options.length >= 10 ? "text-[12px]" : "text-[13px]"
-                          }`}
+                        <div
+                          className="flex flex-col items-center justify-center text-center"
+                          style={{
+                            transform: `rotate(${-rotation + labelTilt}deg)`,
+                          }}
                         >
-                          {option.label}
-                        </p>
-                        <p
-                          className={`mt-0.5 truncate font-bold text-black ${
-                            options.length >= 10 ? "text-[10px]" : "text-[12px]"
-                          }`}
-                        >
-                          {optionRewardText(option)}
-                        </p>
+                          <span
+                            className={`max-w-full truncate rounded-full border border-white/20 px-2 py-0.5 font-bold uppercase tracking-wider text-white shadow-sm ${
+                              options.length >= 10
+                                ? "text-[8px]"
+                                : "text-[9px]"
+                            }`}
+                            title={option.label}
+                          >
+                            {option.label}
+                          </span>
+                          <span
+                            className={`mt-1 max-w-full truncate font-black leading-tight text-[#FFE5A0] drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] ${
+                              options.length >= 10
+                                ? "text-[10px]"
+                                : "text-[12px]"
+                            }`}
+                            title={optionRewardText(option)}
+                          >
+                            {optionRewardText(option)}
+                          </span>
+                        </div>
                       </div>
                     );
                   })}
+
                   {options.length > 0 ? (
-                    <div className="absolute left-1/2 top-1/2 z-20 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-[#0B1E3F] bg-[#14E5A5] text-[#020B1A] shadow-xl">
-                      <Sparkles size={20} />
+                    <div className="absolute left-1/2 top-1/2 z-30 grid size-[76px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[5px] border-[#E6C477] shadow-[0_5px_25px_rgba(0,0,0,0.55)]">
+                      <div className="grid size-[57px] place-items-center rounded-full border border-[#14E5A5]/50 shadow-[inset_0_0_15px_rgba(20,229,165,0.15)]">
+                        <Sparkles
+                          size={25}
+                          strokeWidth={2.3}
+                          className="text-[#F6D78A] drop-shadow-[0_0_8px_rgba(246,215,138,0.5)]"
+                        />
+                      </div>
                     </div>
                   ) : (
                     <p className="absolute inset-0 z-20 grid place-items-center text-xs font-bold text-white">
@@ -431,12 +461,46 @@ export default function SpinPage() {
                     </p>
                   )}
                 </div>
+                <div className="pointer-events-none absolute inset-[17px] rounded-full border border-white/10" />
+              </div>
+            </div>
+
+            <aside className="flex w-full flex-col justify-center space-y-5">
+              <div className="flex items-end justify-between border-b border-[#315174]/40 pb-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Spins left
+                  </p>
+                  <p className="mt-1 text-4xl font-black text-white">
+                    {spinsRemaining}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <div className="text-center">
+                    <p className="text-[9px] font-black uppercase tracking-wider text-[#14E5A5]">
+                      Standard
+                    </p>
+                    <p className="mt-1 text-lg font-black text-white">
+                      {standardRemaining}
+                    </p>
+                  </div>
+                  <div className="h-10 w-px bg-[#315174]/50" />
+                  <div className="text-center">
+                    <p className="text-[9px] font-black uppercase tracking-wider text-[#C4B5FD]">
+                      Bonus
+                    </p>
+                    <p className="mt-1 text-lg font-black text-white">
+                      {bonusRemaining}
+                    </p>
+                  </div>
+                </div>
               </div>
 
+              <div className="flex justify-center">
               <Button
                 onClick={() => void spin()}
                 disabled={!gameEnabled || spinsRemaining <= 0 || spinning}
-                className="mt-6 h-11 w-full rounded-xl bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
+                className="h-14 w-70 rounded-[30px] bg-[#14E5A5] font-black text-[#020B1A] hover:bg-[#2ff0b6]"
               >
                 <RotateCw
                   size={17}
@@ -450,6 +514,7 @@ export default function SpinPage() {
                       ? "Game unavailable"
                       : "Spin now"}
               </Button>
+</div>
               {spinsRemaining <= 0 && resetAt && (
                 <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-slate-500">
                   <Clock3 size={13} />
@@ -460,7 +525,7 @@ export default function SpinPage() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="mt-3 rounded-xl border border-[#14E5A5]/25 bg-[#14E5A5]/[0.07] p-3 text-center"
+                  className="border-l-2 border-[#14E5A5] py-1 pl-3"
                 >
                   <p className="text-[10px] font-black uppercase tracking-wider text-[#14E5A5]">
                     Your result
@@ -477,10 +542,10 @@ export default function SpinPage() {
                 <ShieldCheck size={13} />
                 Results are selected securely by the server.
               </p>
-            </div>
+            </aside>
           </section>
 
-          <section className="mx-auto w-full max-w-xl rounded-2xl border border-[#1E4A7A]/50 bg-[#04142E]/80 p-4">
+          <section className="mx-auto w-full max-w-5xl border-t border-[#315174]/40 pt-5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-black text-white">Recent spins</h2>
               <span className="text-xs text-slate-500">

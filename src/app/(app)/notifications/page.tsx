@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { MouseEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  ArrowUpRight,
   Bell,
   CreditCard,
   Gift,
@@ -9,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getNotificationDestination } from "@/lib/notification-actions";
 
 type Notification = {
   id: string;
@@ -34,6 +39,7 @@ function formatDate(value: string) {
 }
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -109,6 +115,42 @@ export default function NotificationsPage() {
     }
   }
 
+  async function openNotification(
+    event: MouseEvent<HTMLAnchorElement>,
+    notification: Notification,
+    href: string,
+  ) {
+    event.preventDefault();
+    try {
+      if (!notification.read_at) {
+        const response = await fetch("/api/me/notifications", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notificationId: notification.id }),
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.error ?? "Could not update this notification");
+        }
+        setNotifications((items) =>
+          items.map((item) =>
+            item.id === notification.id
+              ? { ...item, read_at: new Date().toISOString() }
+              : item,
+          ),
+        );
+      }
+      router.push(href);
+    } catch (updateError: unknown) {
+      console.error("[Notifications] Failed to open notification", updateError);
+      toast.error(
+        updateError instanceof Error
+          ? updateError.message
+          : "Could not open this notification",
+      );
+    }
+  }
+
   const unreadCount = notifications.filter((item) => !item.read_at).length;
 
   return (
@@ -181,6 +223,10 @@ export default function NotificationsPage() {
         ) : notifications.length > 0 ? (
           notifications.map((item) => {
             const Icon = iconForType(item.notification_type);
+            const destination = getNotificationDestination(
+              item.notification_type,
+              item.data,
+            );
 
             return (
               <article
@@ -205,6 +251,18 @@ export default function NotificationsPage() {
                   >
                     {formatDate(item.created_at)}
                   </time>
+                  {destination && (
+                    <Link
+                      href={destination.href}
+                      onClick={(event) =>
+                        void openNotification(event, item, destination.href)
+                      }
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-black text-[#14E5A5] hover:underline"
+                    >
+                      Check {destination.subject}
+                      <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                  )}
                 </div>
                 {!item.read_at && (
                   <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#14E5A5]">

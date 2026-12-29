@@ -193,7 +193,7 @@ export default function DashboardPage() {
           {error}
         </p>
       )}
-      <section className="flex items-start justify-between">
+      <section className="flex items-start justify-between my-4">
         <Link href="/profile" className="flex items-center gap-3">
           <Avatar className="h-12 w-12 border border-[#2DD4BF]/30 bg-[#0B1E3F]">
             <AvatarFallback className="bg-[#0B1E3F] text-sm font-black text-[#14E5A5]">
@@ -201,8 +201,8 @@ export default function DashboardPage() {
             </AvatarFallback>
           </Avatar>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
-              Your NnexoraPay account
+            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
+              Your account
             </p>
             <h1 className="text-xl font-black text-white">{name}</h1>
             <p className="text-xs text-slate-500">
@@ -217,17 +217,17 @@ export default function DashboardPage() {
         </Link>
         <div className="flex items-center gap-2">
           {data?.profile && <FirstLoginOnboarding />}
-          <Link
+          {/* <Link
             href="/notifications"
             aria-label="Notifications"
             className="grid h-11 w-11 place-items-center rounded-full border border-[#1E4A7A] bg-[#0B1E3F] text-slate-200"
           >
             <Bell size={19} />
-          </Link>
+          </Link> */}
         </div>
       </section>
 
-      <section className="flex items-center justify-between gap-2 rounded-[24px] bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-4">
+      <section className="flex my-4 items-center justify-between gap-2 rounded-[24px] bg-gradient-to-r from-[#0E234A] to-[#0B1E3F] p-4">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#14E5A5]/10 text-[#14E5A5]">
             <KeyRound size={15} />

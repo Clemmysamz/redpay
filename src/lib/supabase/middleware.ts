@@ -18,6 +18,43 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const protectedRoutes = [
+    "/dashboard",
+    "/tasks",
+    "/tap-earn",
+    "/community",
+    "/keys",
+    "/videos",
+    "/investments",
+    "/spin",
+    "/support",
+    "/history",
+    "/referrals",
+    "/upgrade",
+    "/withdraw",
+    "/notifications",
+    "/profile",
+    "/earn",
+  ];
+  const isProtectedRoute =
+    protectedRoutes.some(
+      (route) =>
+        request.nextUrl.pathname === route ||
+        request.nextUrl.pathname.startsWith(`${route}/`),
+    ) || request.nextUrl.pathname.startsWith("/admin");
+
+  if (!user && isProtectedRoute) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set(
+      "next",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    );
+    return NextResponse.redirect(loginUrl);
+  }
+
   return response;
 }

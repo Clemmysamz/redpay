@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
@@ -39,6 +39,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import ApprovalNotificationModal from "@/components/ApprovalNotificationModal";
 import {
   Dialog,
   DialogContent,
@@ -50,7 +51,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createClient } from "@/lib/supabase/client";
+import { installBrowserApiCache } from "@/lib/browser-api-cache";
 import { toast } from "sonner";
+
+installBrowserApiCache();
 
 const nav = [
   { href: "/dashboard", label: "Wallet", icon: LayoutGrid },
@@ -107,6 +111,32 @@ export default function UserShell({ children }: { children: ReactNode }) {
     useState(false);
   const [deletionError, setDeletionError] = useState("");
   const [client] = useState(() => createClient());
+
+  useEffect(() => {
+    if (!client) {
+      router.replace("/login");
+      return;
+    }
+
+    let active = true;
+    void client.auth.getUser().then(({ data, error }) => {
+      if (active && (error || !data.user)) {
+        router.replace("/login");
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, session) => {
+      if (!session) router.replace("/login");
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [client, router]);
+
   const background =
     pathname === "/keys"
       ? 'radial-gradient(circle at top, rgba(18, 48, 107, 0.76) 0%, rgba(4, 20, 46, 0.84) 45%, rgba(2, 11, 26, 0.9) 100%), url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSFdxqXooWq2NyP92ejx-jsZI7DI-zTWmGPwW0drCxd2w&s=10") center / cover no-repeat'
@@ -266,6 +296,7 @@ export default function UserShell({ children }: { children: ReactNode }) {
       className="isolate min-h-screen pb-24 lg:pb-0 lg:pl-64"
       style={{ background }}
     >
+      <ApprovalNotificationModal />
       <Image
         src={image1}
         alt=""

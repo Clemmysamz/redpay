@@ -2,6 +2,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireOwner } from "@/lib/auth/admin";
+import { privatePageMetadata } from "@/lib/private-metadata";
+
+export const metadata = privatePageMetadata(
+  "Platform settings",
+  "Configure NnexoraPay platform settings and owner-level options.",
+);
 
 export default function AdminSettingsLayout({
   children,
